@@ -99,48 +99,48 @@ export default function TranscriptPanel({
   };
 
   return (
-    <div className="app-card flex flex-col rounded-2xl overflow-hidden shadow-xs h-full">
+    <div className="rounded-3xl bg-card flex flex-col overflow-hidden shadow-soft border border-border/70 h-full">
       {/* Header */}
-      <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
+      <div className="p-4 border-b border-border flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            Interactive Subtitle Transcript
+          <h3 className="text-base font-bold text-foreground">
+            Subtitle transcript
           </h3>
           <button
             onClick={() => setAutoScroll(!autoScroll)}
             className={cn(
-              'text-[10px] px-2.5 py-1 rounded-md font-mono flex items-center gap-1 transition-colors cursor-pointer',
+              'text-xs px-3 py-1 rounded-full font-semibold flex items-center gap-1 transition-colors cursor-pointer',
               autoScroll
-                ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                ? 'bg-mint-soft text-mint'
+                : 'bg-muted text-muted-foreground'
             )}
             title={autoScroll ? 'Transcript auto-scroll is active' : 'Auto-scroll is paused'}
           >
-            <Compass className={cn('w-3 h-3', autoScroll && 'text-teal-600 dark:text-teal-400')} />
-            <span>{autoScroll ? 'Auto-Sync Active' : 'Sync Paused'}</span>
+            <Compass className={cn('w-3 h-3', autoScroll && 'text-mint')} />
+            <span>{autoScroll ? '● Auto-sync on' : 'Sync off'}</span>
           </button>
         </div>
         <button
           onClick={copyAll}
-          className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all border border-slate-200 dark:border-slate-700 cursor-pointer"
+          className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-full bg-muted hover:bg-accent text-foreground transition-all font-semibold cursor-pointer"
         >
-          <Copy className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-          Copy All
+          <Copy className="w-3.5 h-3.5 text-primary" />
+          Copy all
         </button>
       </div>
 
       {/* Search Input */}
-      <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:border-teal-500 transition-colors">
-          <Search className="w-4 h-4 text-slate-400 shrink-0" />
+      <div className="px-4 py-3 border-b border-border bg-card">
+        <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-muted focus-within:ring-2 focus-within:ring-primary/30 transition-all">
+          <Search className="w-4 h-4 text-muted-foreground shrink-0" />
           <input
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search words, phrases, or timestamps..."
-            className="flex-1 bg-transparent text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none"
+            placeholder="Search words or phrases…"
+            className="flex-1 bg-transparent text-xs text-foreground placeholder:text-muted-foreground outline-none"
           />
           {searchQuery && (
-            <button onClick={() => onSearchChange('')} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+            <button onClick={() => onSearchChange('')} className="text-muted-foreground hover:text-foreground cursor-pointer">
               <X className="w-3.5 h-3.5" />
             </button>
           )}
@@ -150,10 +150,10 @@ export default function TranscriptPanel({
       {/* Segments List */}
       <div
         ref={listRef}
-        className="relative flex-1 overflow-y-auto max-h-[460px] divide-y divide-slate-100 dark:divide-slate-800 select-text"
+        className="relative flex-1 overflow-y-auto max-h-[460px] p-3 space-y-2 select-text"
       >
         {filteredSegments.length === 0 ? (
-          <div className="px-6 py-12 text-center text-slate-400 text-sm">
+          <div className="px-6 py-12 text-center text-muted-foreground text-sm">
             {searchQuery ? 'No matching segments found' : 'No transcript available'}
           </div>
         ) : (
@@ -169,10 +169,10 @@ export default function TranscriptPanel({
                 ref={isActive ? activeRef : undefined}
                 onClick={() => onSeek(seg.start)}
                 className={cn(
-                  'px-4 py-3.5 cursor-pointer transition-all duration-150 group relative',
+                  'p-3.5 rounded-2xl cursor-pointer transition-all duration-150 group relative border border-transparent',
                   isActive
-                    ? 'bg-teal-50 dark:bg-teal-950/40 border-l-4 border-l-teal-600 shadow-2xs'
-                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                    ? 'bg-accent ring-2 ring-primary/40 shadow-soft'
+                    : 'hover:bg-muted/60'
                 )}
               >
                 <div className="flex items-start gap-3">
@@ -180,17 +180,17 @@ export default function TranscriptPanel({
                   <div className="flex flex-col items-start gap-1 shrink-0 min-w-[70px]">
                     <span
                       className={cn(
-                        'text-[11px] font-mono px-2 py-0.5 rounded-md flex items-center gap-1 font-medium',
+                        'text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1',
                         isActive
-                          ? 'bg-teal-600 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                          ? 'bg-primary text-primary-foreground shadow-glow'
+                          : 'bg-sun-soft text-primary'
                       )}
                     >
                       <Clock className="w-3 h-3" />
                       {formatTime(seg.start)}
                     </span>
                     {seg.speaker && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center gap-1">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground flex items-center gap-1 font-medium">
                         <User className="w-2.5 h-2.5" />
                         {seg.speaker}
                       </span>

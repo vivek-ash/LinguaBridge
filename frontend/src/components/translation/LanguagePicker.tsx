@@ -178,9 +178,9 @@ export default function LanguagePicker({
           setOpen((prev) => !prev);
         }}
         className={cn(
-          'group flex items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer select-none border shadow-xs',
-          'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/90 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 hover:border-teal-400 dark:hover:border-teal-500/50',
-          open && 'ring-2 ring-teal-500/30 border-teal-500 bg-white dark:bg-slate-900 shadow-md'
+          'group flex items-center justify-between gap-2.5 px-4 py-2 rounded-full text-sm font-semibold transition-all cursor-pointer select-none border shadow-soft',
+          'bg-card hover:bg-accent border-border/70 text-foreground hover:border-primary/50',
+          open && 'ring-2 ring-primary/40 border-primary bg-card shadow-glow'
         )}
         aria-label="Select language"
       >
@@ -237,23 +237,23 @@ export default function LanguagePicker({
                 width: `${coords.width}px`,
                 zIndex: 9999999,
               }}
-              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden ring-1 ring-teal-500/20 flex flex-col backdrop-blur-2xl"
+              className="rounded-3xl border border-border/70 bg-card shadow-2xl overflow-hidden ring-1 ring-primary/20 flex flex-col backdrop-blur-2xl"
             >
               {/* Search Header */}
-              <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/90 space-y-2.5">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:border-teal-500 focus-within:ring-1 focus-within:ring-teal-500/30 transition-all">
-                  <Search className="w-4 h-4 text-slate-400 flex-shrink-0" />
+              <div className="p-3 border-b border-border bg-card space-y-2.5">
+                <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-muted focus-within:ring-2 focus-within:ring-primary/30 transition-all">
+                  <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search languages..."
-                    className="flex-1 bg-transparent text-sm outline-none text-slate-900 dark:text-slate-100 placeholder-slate-400"
+                    className="flex-1 bg-transparent text-sm outline-none text-foreground placeholder:text-muted-foreground"
                     autoFocus
                   />
                   {search && (
                     <button
                       onClick={() => setSearch('')}
-                      className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-white px-1.5 py-0.5 rounded cursor-pointer"
+                      className="text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded cursor-pointer"
                     >
                       ×
                     </button>
@@ -266,10 +266,10 @@ export default function LanguagePicker({
                     type="button"
                     onClick={() => setFilterCategory('all')}
                     className={cn(
-                      'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer',
+                      'px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer',
                       filterCategory === 'all'
-                        ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-800'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                        : 'text-muted-foreground hover:bg-muted'
                     )}
                   >
                     All ({LANGUAGES.length})
@@ -278,10 +278,10 @@ export default function LanguagePicker({
                     type="button"
                     onClick={() => setFilterCategory('indian')}
                     className={cn(
-                      'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer',
+                      'px-3 py-1 rounded-full text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer',
                       filterCategory === 'indian'
-                        ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-800'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                        : 'text-muted-foreground hover:bg-muted'
                     )}
                   >
                     <span>🇮🇳</span> Indian (12)
@@ -290,10 +290,10 @@ export default function LanguagePicker({
                     type="button"
                     onClick={() => setFilterCategory('popular')}
                     className={cn(
-                      'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer',
+                      'px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer',
                       filterCategory === 'popular'
-                        ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-800'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                        : 'text-muted-foreground hover:bg-muted'
                     )}
                   >
                     Popular

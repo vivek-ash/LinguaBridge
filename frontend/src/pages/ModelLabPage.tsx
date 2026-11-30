@@ -178,30 +178,30 @@ export default function ModelLabPage() {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="animate-rise flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold font-['Space_Grotesk'] text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            <span className="gradient-text">Model</span> Evaluation Lab
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+            Model Lab
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Empirical benchmark evaluation comparing base NLLB-200 against fine-tuned regional Indic adapters.
+          <p className="text-sm text-muted-foreground mt-1">
+            Manage and test the offline engines behind your translations.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 text-xs text-teal-700 dark:text-teal-300">
-          <Cpu className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-          <span className="font-mono font-medium text-[11px]">NLLB-200 (600M) + Indic Adapter</span>
+        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-mint-soft text-mint text-xs font-semibold">
+          <span className="size-2 rounded-full bg-mint animate-pulse" />
+          <span>NLLB-200 Loaded</span>
         </div>
       </div>
 
       {/* Preset Test Prompts Suite */}
-      <div className="app-card p-4 space-y-2.5">
+      <div className="animate-rise rounded-3xl bg-card p-5 space-y-3 shadow-soft border border-border/70">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-            Quick Test Prompts Library:
+          <span className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <BookOpen className="size-4 text-primary" />
+            Quick test prompts
           </span>
-          <span className="text-[11px] text-slate-400">Click any preset to load instantly</span>
+          <span className="text-xs text-muted-foreground">Click to load instantly</span>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -209,7 +209,7 @@ export default function ModelLabPage() {
             <button
               key={p.id}
               onClick={() => applyPreset(p)}
-              className="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-slate-700 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 border border-slate-200 dark:border-slate-700/60 hover:border-teal-300 dark:hover:border-blue-700 transition-all cursor-pointer"
+              className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-muted hover:bg-accent text-foreground transition-all cursor-pointer"
             >
               <span>{p.title}</span>
               <span className="text-[10px] ml-1.5 opacity-60 font-mono uppercase">({p.sourceLang}→{p.targetLang})</span>
@@ -226,14 +226,14 @@ export default function ModelLabPage() {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.08 }}
-            className="app-card p-5 space-y-4 hover:border-teal-400 dark:hover:border-teal-500/40 transition-all shadow-xs"
+            className="animate-rise rounded-3xl bg-card p-5 space-y-4 shadow-soft border border-border/70 hover:shadow-glow hover:-translate-y-1 transition-all"
           >
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{name}</h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{desc}</p>
+                <h3 className="text-sm font-bold text-foreground">{name}</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>
               </div>
-              <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800/60">
+              <span className="text-xs font-bold text-mint bg-mint-soft px-2.5 py-0.5 rounded-full">
                 {delta} pts
               </span>
             </div>
@@ -241,33 +241,33 @@ export default function ModelLabPage() {
             <div className="space-y-3 pt-1">
               <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-slate-500 dark:text-slate-400 font-medium">Standard NLLB Base</span>
-                  <span className="font-mono text-slate-700 dark:text-slate-300 font-semibold">{base}</span>
+                  <span className="text-muted-foreground font-medium">Standard NLLB Base</span>
+                  <span className="font-mono font-semibold text-foreground">{base}</span>
                 </div>
-                <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div className="h-2 rounded-full bg-muted overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${(base / max) * 100}%` }}
                     transition={{ duration: 0.8, delay: 0.2 }}
-                    className="h-full rounded-full bg-slate-400 dark:bg-slate-600"
+                    className="h-full rounded-full bg-muted-foreground/40"
                   />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-teal-600 dark:text-teal-400 font-medium flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-teal-600 dark:text-teal-400" />
+                  <span className="text-primary font-bold flex items-center gap-1">
+                    <Sparkles className="w-3.5 h-3.5 text-primary" />
                     Tuned Regional Indic Adapter
                   </span>
-                  <span className="font-mono text-teal-600 dark:text-teal-400 font-bold">{lora}</span>
+                  <span className="font-mono text-primary font-bold">{lora}</span>
                 </div>
-                <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div className="h-2 rounded-full bg-muted overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${(lora / max) * 100}%` }}
                     transition={{ duration: 0.8, delay: 0.4 }}
-                    className="h-full rounded-full bg-teal-600"
+                    className="h-full rounded-full bg-gradient-primary"
                   />
                 </div>
               </div>
@@ -277,21 +277,26 @@ export default function ModelLabPage() {
       </div>
 
       {/* Live Compare Workstation */}
-      <div className="app-card p-6 space-y-5">
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-2.5">
-            <FlaskConical className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Side-by-Side Model Inference Comparison
-            </h2>
+      <div className="animate-rise rounded-3xl bg-card p-6 space-y-5 shadow-soft border border-border/70">
+        <div className="flex items-center justify-between border-b border-border pb-4 flex-wrap gap-3">
+          <div className="flex items-center gap-3">
+            <div className="grid size-10 place-items-center rounded-2xl bg-sun-soft text-primary">
+              <FlaskConical className="size-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-foreground">
+                Test playground
+              </h2>
+              <p className="text-xs text-muted-foreground">Compare base engine against regional adapter</p>
+            </div>
           </div>
 
           <button
             onClick={handleCompare}
             disabled={loading}
-            className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
+            className="flex items-center gap-2 px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-gradient-primary hover:shadow-glow text-primary-foreground transition-all cursor-pointer shadow-soft disabled:opacity-50 active:scale-95"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-white" />}
+            {loading ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 fill-current" />}
             <span>{loading ? 'Evaluating...' : 'Run Parallel Benchmark'}</span>
           </button>
         </div>

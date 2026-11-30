@@ -1,6 +1,6 @@
 import { useRef, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Upload, X, Film, Clock, HardDrive, Play, AlertTriangle } from 'lucide-react';
+import { Upload, X, Film, Clock, HardDrive, Play, AlertTriangle, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
@@ -101,15 +101,15 @@ export default function VideoUploader({
       <motion.div
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="glass-card overflow-hidden"
+        className="animate-rise overflow-hidden rounded-3xl bg-card shadow-soft border border-border/70"
       >
         {/* Video Preview – only shown before processing starts */}
         {!compact && (
-          <div className="relative bg-black">
+          <div className="relative bg-foreground">
             <video
               ref={videoPreviewRef}
               src={videoUrl}
-              className="w-full max-h-[300px] object-contain"
+              className="mx-auto max-h-[420px] w-full"
               onLoadedMetadata={handleVideoLoad}
               controls
               muted
@@ -118,38 +118,37 @@ export default function VideoUploader({
         )}
 
         {/* File Info Bar */}
-        <div className="px-5 py-3.5 border-t border-white/[0.08] bg-[#0c1020]/90 flex items-center justify-between">
-          <div className="flex items-center gap-4 text-sm">
-            <div className="flex items-center gap-2 text-slate-200 font-medium">
-              <Film className="w-4 h-4 text-indigo-400" />
-              <span className="truncate max-w-[200px]">{videoName}</span>
-            </div>
-            {videoSize > 0 && (
-              <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-                <HardDrive className="w-3.5 h-3.5" />
-                <span>{formatFileSize(videoSize)}</span>
-              </div>
-            )}
-            {videoDuration > 0 && (
-              <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-                <Clock className="w-3.5 h-3.5 text-cyan-400" />
-                <span>{formatDuration(videoDuration)}</span>
-              </div>
-            )}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3.5 text-sm bg-card">
+          <div className="flex items-center gap-2 text-foreground font-semibold min-w-0">
+            <Film className="size-4 text-primary shrink-0" />
+            <span className="truncate max-w-[240px]">{videoName}</span>
           </div>
-          <div className="flex items-center gap-2">
+          {videoSize > 0 && (
+            <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
+              <HardDrive className="size-3.5" />
+              <span>{formatFileSize(videoSize)}</span>
+            </div>
+          )}
+          {videoDuration > 0 && (
+            <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
+              <Clock className="size-3.5 text-primary" />
+              <span>{formatDuration(videoDuration)}</span>
+            </div>
+          )}
+          <div className="ml-auto flex items-center gap-2">
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="text-xs px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 border border-white/[0.08] transition-colors cursor-pointer"
+              className="flex cursor-pointer items-center gap-1.5 rounded-full bg-muted px-4 py-2 font-semibold text-xs transition hover:bg-accent hover:text-accent-foreground"
             >
+              <RefreshCw className="size-3.5" />
               Replace Video
             </button>
             <button
               onClick={onRemove}
-              className="p-1.5 rounded-xl hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
+              className="grid size-8 place-items-center rounded-full hover:bg-rose-soft hover:text-rose text-muted-foreground transition cursor-pointer"
               title="Remove"
             >
-              <X className="w-4 h-4" />
+              <X className="size-4" />
             </button>
           </div>
         </div>
@@ -175,47 +174,47 @@ export default function VideoUploader({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          'glass-card p-12 flex flex-col items-center justify-center cursor-pointer transition-all min-h-[320px] relative overflow-hidden group',
+          'animate-rise group grid cursor-pointer place-items-center rounded-3xl border-2 border-dashed bg-card px-6 py-16 text-center shadow-soft transition',
           isDragging
-            ? 'border-indigo-500/50 bg-indigo-950/25 ring-2 ring-indigo-500/30'
-            : 'hover:border-indigo-500/30 hover:shadow-xl hover:shadow-indigo-950/20'
+            ? 'border-primary bg-accent/40 shadow-glow'
+            : 'border-primary/30 hover:border-primary hover:bg-accent/20'
         )}
       >
-        {/* Animated gradient border effect */}
-        {isDragging && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="absolute inset-0 bg-gradient-to-br from-indigo-600/10 to-cyan-500/10 pointer-events-none"
-          />
-        )}
+        <div className="grid size-20 place-items-center rounded-3xl bg-gradient-primary text-primary-foreground shadow-glow transition-transform group-hover:-translate-y-1.5 group-hover:rotate-3">
+          <Upload className="size-9" />
+        </div>
 
-        <motion.div
-          animate={{ scale: isDragging ? 1.08 : 1 }}
-          className="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-600/15 to-cyan-500/10 border border-indigo-500/25 flex items-center justify-center mb-5 relative group-hover:border-indigo-500/40 transition-colors shadow-lg"
-        >
-          <Upload className="w-9 h-9 text-indigo-400 group-hover:scale-105 transition-transform" />
-          <motion.div
-            animate={{ scale: [1, 1.2, 1] }}
-            transition={{ repeat: Infinity, duration: 2.5, ease: 'easeInOut' }}
-            className="absolute inset-0 rounded-2xl border border-indigo-500/20"
-          />
-        </motion.div>
-
-        <p className="text-xl font-bold text-slate-100 mb-1.5 font-['Space_Grotesk']">
-          Upload Video File
+        <p className="mt-5 text-2xl font-bold text-foreground font-sans">
+          Upload a video
         </p>
-        <p className="text-slate-400 text-sm">
+        <p className="mt-1 text-sm text-muted-foreground">
           Drag & drop your video here, or click to browse files
         </p>
-        <p className="text-xs text-slate-400 mt-2 font-mono">
-          Supported: MP4, WebM, MOV, MKV, AVI
-        </p>
+
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {['MP4', 'WebM', 'MOV', 'MKV', 'AVI'].map((f, i) => (
+            <span
+              key={f}
+              className={cn(
+                'rounded-full px-3 py-1 text-xs font-bold',
+                [
+                  'bg-rose-soft text-rose',
+                  'bg-sun-soft text-primary',
+                  'bg-mint-soft text-mint',
+                  'bg-sky-soft text-sky',
+                  'bg-violet-soft text-violet',
+                ][i]
+              )}
+            >
+              {f}
+            </span>
+          ))}
+        </div>
 
         {maxDuration && maxDurationLabel && (
-          <div className="mt-4 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-xs text-amber-300">{maxDurationLabel}</span>
+          <div className="mt-4 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sun-soft text-primary border border-primary/20">
+            <Clock className="w-3.5 h-3.5" />
+            <span className="text-xs font-semibold">{maxDurationLabel}</span>
           </div>
         )}
 

@@ -29,10 +29,11 @@ export default function App() {
           position="top-right"
           toastOptions={{
             style: {
-              background: 'rgba(30,30,46,0.95)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              color: '#fafafa',
-              backdropFilter: 'blur(12px)',
+              background: 'var(--card)',
+              border: '1px solid var(--border)',
+              color: 'var(--foreground)',
+              borderRadius: '1.25rem',
+              boxShadow: '0 10px 30px -10px rgba(0,0,0,0.1)',
             },
           }}
         />

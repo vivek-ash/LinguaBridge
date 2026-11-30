@@ -42,7 +42,7 @@ export function CommandPalette() {
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-[100] flex items-start justify-center pt-[18vh] px-4"
         >
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -50,19 +50,19 @@ export function CommandPalette() {
             transition={{ duration: 0.15 }}
             className="relative w-full max-w-lg"
           >
-            <Command className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl shadow-2xl overflow-hidden ring-1 ring-teal-500/20">
-              <div className="flex items-center gap-2.5 px-4 border-b border-slate-200 dark:border-slate-800">
-                <Search className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+            <Command className="rounded-3xl border border-border/70 bg-card/95 backdrop-blur-2xl shadow-2xl overflow-hidden ring-1 ring-primary/20">
+              <div className="flex items-center gap-2.5 px-4 border-b border-border">
+                <Search className="w-4 h-4 text-primary shrink-0" />
                 <Command.Input
                   placeholder="Type a command or jump to page..."
-                  className="flex-1 h-13 bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none"
+                  className="flex-1 h-13 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
                 />
               </div>
               <Command.List className="max-h-72 overflow-y-auto p-2">
-                <Command.Empty className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                <Command.Empty className="py-8 text-center text-sm text-muted-foreground">
                   No matching commands found.
                 </Command.Empty>
-                <Command.Group heading="Navigation" className="text-xs text-slate-500 dark:text-slate-400 px-2 py-1.5 font-semibold">
+                <Command.Group heading="Navigation" className="text-xs text-muted-foreground px-2 py-1.5 font-semibold">
                   {[
                     { label: 'Translation Studio', icon: Languages, path: '/translate' },
                     { label: 'AI Video Captioning', icon: Video, path: '/video' },
@@ -73,31 +73,31 @@ export function CommandPalette() {
                     <Command.Item
                       key={path}
                       onSelect={() => runAction(() => navigate(path))}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-700 dark:text-slate-300 cursor-pointer data-[selected=true]:bg-teal-50 dark:data-[selected=true]:bg-teal-950/60 data-[selected=true]:text-teal-600 dark:data-[selected=true]:text-teal-400 transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground font-medium transition-colors"
                     >
-                      <Icon className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                      <Icon className="w-4 h-4 text-primary" />
                       {label}
                     </Command.Item>
                   ))}
                 </Command.Group>
-                <Command.Group heading="Quick Actions" className="text-xs text-slate-500 dark:text-slate-400 px-2 py-1.5 font-semibold">
+                <Command.Group heading="Quick Actions" className="text-xs text-muted-foreground px-2 py-1.5 font-semibold">
                   <Command.Item
                     onSelect={() => runAction(toggleTheme)}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-700 dark:text-slate-300 cursor-pointer data-[selected=true]:bg-teal-50 dark:data-[selected=true]:bg-teal-950/60 data-[selected=true]:text-teal-600 dark:data-[selected=true]:text-teal-400 transition-colors"
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground font-medium transition-colors"
                   >
-                    <Sun className="w-4 h-4 text-amber-500" />
+                    <Sun className="w-4 h-4 text-primary" />
                     Toggle Light / Dark Mode
                   </Command.Item>
                   <Command.Item
                     onSelect={() => runAction(swap)}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-700 dark:text-slate-300 cursor-pointer data-[selected=true]:bg-teal-50 dark:data-[selected=true]:bg-teal-950/60 data-[selected=true]:text-teal-600 dark:data-[selected=true]:text-teal-400 transition-colors"
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground font-medium transition-colors"
                   >
-                    <ArrowRightLeft className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                    <ArrowRightLeft className="w-4 h-4 text-primary" />
                     Swap Active Languages
                   </Command.Item>
                   <Command.Item
                     onSelect={() => runAction(clear)}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-700 dark:text-slate-300 cursor-pointer data-[selected=true]:bg-rose-50 dark:data-[selected=true]:bg-rose-950/60 data-[selected=true]:text-rose-600 dark:data-[selected=true]:text-rose-400 transition-colors"
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-foreground cursor-pointer data-[selected=true]:bg-rose-soft data-[selected=true]:text-rose font-medium transition-colors"
                   >
                     <Trash2 className="w-4 h-4 text-rose-500" />
                     Clear Active Input

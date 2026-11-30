@@ -234,106 +234,106 @@ export default function HistoryPage() {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="animate-rise flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold font-['Space_Grotesk'] text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            <span className="gradient-text">Translation</span> History
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+            Translation History
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Browse, search, export, and manage your recent offline translations and starred phrases.
+          <p className="text-sm text-muted-foreground mt-1">
+            Browse, search, export, and manage your recent translations and starred phrases.
           </p>
         </div>
 
         {/* Tab Filter */}
-        <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center rounded-full bg-card p-1 shadow-soft border border-border/70">
           <button
             onClick={() => setTab('all')}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer',
+              'flex items-center gap-2 px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer',
               tab === 'all'
-                ? 'bg-teal-600 text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                : 'text-muted-foreground hover:text-foreground'
             )}
           >
             <Clock className="w-3.5 h-3.5" />
-            <span>All History</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-white/10 font-mono">
+            <span>All</span>
+            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/10 dark:bg-white/10 font-mono">
               {tab === 'all' ? items.length : ''}
             </span>
           </button>
           <button
             onClick={() => setTab('favorites')}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer',
+              'flex items-center gap-2 px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer',
               tab === 'favorites'
-                ? 'bg-teal-600 text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                : 'text-muted-foreground hover:text-foreground'
             )}
           >
-            <Star className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
-            <span>Favorites</span>
+            <Star className="w-3.5 h-3.5 fill-current" />
+            <span>★ Starred</span>
           </button>
         </div>
       </div>
 
       {/* Summary Statistics Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="app-card p-3.5 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/60 flex items-center justify-center shrink-0">
-            <History className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+        <div className="rounded-3xl bg-card p-4 flex items-center gap-3.5 shadow-soft border border-border/70">
+          <div className="size-11 rounded-2xl bg-sun-soft text-primary flex items-center justify-center shrink-0">
+            <History className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Recorded</div>
-            <div className="text-lg font-bold font-mono text-slate-900 dark:text-slate-100">{stats.total}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Total Recorded</div>
+            <div className="text-xl font-bold font-mono text-foreground">{stats.total}</div>
           </div>
         </div>
 
-        <div className="app-card p-3.5 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center shrink-0">
-            <Star className="w-5 h-5 text-amber-500 fill-amber-500/20" />
+        <div className="rounded-3xl bg-card p-4 flex items-center gap-3.5 shadow-soft border border-border/70">
+          <div className="size-11 rounded-2xl bg-rose-soft text-rose flex items-center justify-center shrink-0">
+            <Star className="w-5 h-5 fill-rose/20" />
           </div>
           <div>
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Starred Phrases</div>
-            <div className="text-lg font-bold font-mono text-slate-900 dark:text-slate-100">{stats.favs}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Starred Phrases</div>
+            <div className="text-xl font-bold font-mono text-foreground">{stats.favs}</div>
           </div>
         </div>
 
-        <div className="app-card p-3.5 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center shrink-0">
-            <BarChart2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+        <div className="rounded-3xl bg-card p-4 flex items-center gap-3.5 shadow-soft border border-border/70">
+          <div className="size-11 rounded-2xl bg-mint-soft text-mint flex items-center justify-center shrink-0">
+            <BarChart2 className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Top Language Pair</div>
-            <div className="text-sm font-bold font-mono text-slate-900 dark:text-slate-100 truncate">{stats.topPair}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Top Language Pair</div>
+            <div className="text-sm font-bold font-mono text-foreground truncate">{stats.topPair}</div>
           </div>
         </div>
 
-        <div className="app-card p-3.5 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 flex items-center justify-center shrink-0">
-            <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+        <div className="rounded-3xl bg-card p-4 flex items-center gap-3.5 shadow-soft border border-border/70">
+          <div className="size-11 rounded-2xl bg-sky-soft text-sky flex items-center justify-center shrink-0">
+            <FileText className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Characters</div>
-            <div className="text-lg font-bold font-mono text-slate-900 dark:text-slate-100">{stats.totalChars.toLocaleString()}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Total Characters</div>
+            <div className="text-xl font-bold font-mono text-foreground">{stats.totalChars.toLocaleString()}</div>
           </div>
         </div>
       </div>
 
       {/* Control Toolbar: Search, Language Filter, Export, Batch Actions */}
-      <div className="app-card p-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="animate-rise rounded-3xl bg-card p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-soft border border-border/70">
         {/* Search */}
-        <div className="flex-1 min-w-[220px] flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60">
-          <Search className="w-4 h-4 text-slate-400 shrink-0" />
+        <div className="flex-1 min-w-[220px] flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-muted/60 focus-within:ring-2 focus-within:ring-primary/30 transition-all">
+          <Search className="w-4 h-4 text-muted-foreground shrink-0" />
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search keywords in source or translation..."
-            className="flex-1 bg-transparent text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none"
+            placeholder="Search your translations…"
+            className="flex-1 bg-transparent text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-white px-1.5 py-0.5"
+              className="text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 cursor-pointer"
             >
               ×
             </button>
@@ -342,12 +342,12 @@ export default function HistoryPage() {
 
         {/* Language Pair Filter */}
         {uniquePairs.length > 0 && (
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Filter className="w-3.5 h-3.5" />
             <select
               value={pairFilter}
               onChange={(e) => setPairFilter(e.target.value)}
-              className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 outline-none cursor-pointer"
+              className="bg-muted border-0 rounded-full px-3 py-2 text-xs font-semibold text-foreground outline-none cursor-pointer"
             >
               <option value="all">All Language Pairs</option>
               {uniquePairs.map((p) => {
@@ -365,41 +365,30 @@ export default function HistoryPage() {
         {/* Export & Action Buttons */}
         <div className="flex items-center gap-2">
           {/* Multi-Format Export Dropdown */}
-          <div className="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
-              <Download className="w-3 h-3" /> Export:
+          <div className="flex items-center rounded-full bg-muted p-1">
+            <span className="text-[11px] font-semibold text-muted-foreground px-2 flex items-center gap-1">
+              <Download className="w-3 h-3 text-primary" /> Export:
             </span>
-            <button
-              onClick={() => handleExport('csv')}
-              className="px-2 py-1 text-xs rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer"
-              title="Export as CSV"
-            >
-              CSV
-            </button>
-            <button
-              onClick={() => handleExport('json')}
-              className="px-2 py-1 text-xs rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer"
-              title="Export as JSON"
-            >
-              JSON
-            </button>
-            <button
-              onClick={() => handleExport('txt')}
-              className="px-2 py-1 text-xs rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer"
-              title="Export as Text"
-            >
-              TXT
-            </button>
+            {(['csv', 'json', 'txt'] as const).map((fmt) => (
+              <button
+                key={fmt}
+                onClick={() => handleExport(fmt)}
+                className="px-2.5 py-1 text-xs rounded-full hover:bg-card text-foreground font-semibold transition-colors cursor-pointer uppercase"
+                title={`Export as ${fmt.toUpperCase()}`}
+              >
+                {fmt}
+              </button>
+            ))}
           </div>
 
           {/* Clear History Button */}
           {items.length > 0 && (
             <button
               onClick={() => setShowClearModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-rose-soft text-rose hover:-translate-y-0.5 transition-all cursor-pointer shadow-2xs"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear History</span>
+              <span>Clear all</span>
             </button>
           )}
         </div>
@@ -463,8 +452,8 @@ export default function HistoryPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.98 }}
                   className={cn(
-                    'app-card p-4 transition-all duration-200 hover:border-teal-400 dark:hover:border-teal-500/40 hover:shadow-md',
-                    isSelected && 'border-teal-500 bg-teal-50/40 dark:bg-teal-950/20'
+                    'rounded-3xl bg-card p-5 transition-all duration-200 shadow-soft hover:-translate-y-0.5 hover:shadow-glow border border-border/70',
+                    isSelected && 'border-primary ring-2 ring-primary/40 bg-accent/20'
                   )}
                 >
                   <div className="flex items-start gap-3">
@@ -548,15 +537,15 @@ export default function HistoryPage() {
 
                       {/* Source & Target Texts */}
                       <div className="grid md:grid-cols-2 gap-3 text-sm">
-                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-                          <div className="text-[10px] font-mono uppercase text-slate-400 mb-1">Source ({item.source_lang})</div>
-                          <p className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed select-text">
+                        <div className="p-4 rounded-2xl bg-muted/40 border border-border/60">
+                          <div className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Source ({item.source_lang})</div>
+                          <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed select-text text-sm">
                             {item.source_text}
                           </p>
                         </div>
-                        <div className="p-3 rounded-xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-100 dark:border-teal-900/40">
-                          <div className="text-[10px] font-mono uppercase text-teal-600 dark:text-teal-400 mb-1 font-semibold">Translation ({item.target_lang})</div>
-                          <p className="text-slate-900 dark:text-slate-100 whitespace-pre-wrap leading-relaxed select-text font-medium">
+                        <div className="p-4 rounded-2xl bg-accent/30 border border-primary/20">
+                          <div className="text-[10px] font-mono uppercase text-primary mb-1 font-bold">Translation ({item.target_lang})</div>
+                          <p className="text-foreground whitespace-pre-wrap leading-relaxed select-text font-bold text-lg sm:text-xl">
                             {item.target_text}
                           </p>
                         </div>
@@ -579,7 +568,7 @@ export default function HistoryPage() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="relative w-full max-w-md app-card p-6 shadow-2xl space-y-4"
+              className="relative w-full max-w-md rounded-3xl bg-card border border-border/70 p-6 shadow-2xl space-y-4"
             >
               <div className="flex items-center gap-3 text-rose-600">
                 <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 flex items-center justify-center shrink-0">

@@ -38,4 +38,5 @@ wandb/
 mlruns/
 .pytest_cache/
 htmlcov/
+design-reference/
 .coverage

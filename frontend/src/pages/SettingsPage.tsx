@@ -197,22 +197,27 @@ export default function SettingsPage() {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold font-['Space_Grotesk'] text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-          <span className="gradient-text">Settings</span> & Preferences
+      <div className="animate-rise">
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+          Settings
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Configure interface appearance, offline speech synthesis, storage backups, and ML models.
+        <p className="text-sm text-muted-foreground mt-1">
+          Make LinguaBridge sound and work your way.
         </p>
       </div>
 
       {/* ── Section 1: Appearance & Display Theme ── */}
-      <div className="app-card p-6 space-y-5">
-        <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-          <Palette className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Interface Theme & Appearance
-          </h2>
+      <div className="animate-rise rounded-3xl bg-card p-6 space-y-5 shadow-soft border border-border/70">
+        <div className="flex items-center gap-3 border-b border-border pb-4">
+          <div className="grid size-10 place-items-center rounded-2xl bg-sun-soft text-primary">
+            <Palette className="size-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">
+              Interface theme & appearance
+            </h2>
+            <p className="text-xs text-muted-foreground">Customize colors, mode, and contrast</p>
+          </div>
         </div>
 
         {/* Visual Theme Selector Cards */}
@@ -369,12 +374,17 @@ export default function SettingsPage() {
       </div>
 
       {/* ── Section 2: Speech Synthesis & Audio Engine ── */}
-      <div className="app-card p-6 space-y-5">
-        <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-          <Volume2 className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Voice Synthesis & Audio Pronunciation
-          </h2>
+      <div className="animate-rise rounded-3xl bg-card p-6 space-y-5 shadow-soft border border-border/70">
+        <div className="flex items-center gap-3 border-b border-border pb-4">
+          <div className="grid size-10 place-items-center rounded-2xl bg-rose-soft text-rose">
+            <Volume2 className="size-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">
+              Voice & pronunciation
+            </h2>
+            <p className="text-xs text-muted-foreground">Configure speech speed, pitch, and voice models</p>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
@@ -658,12 +668,17 @@ export default function SettingsPage() {
       </div>
 
       {/* ── Section 3: Data & Storage Management ── */}
-      <div className="app-card p-6 space-y-5">
-        <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-          <Database className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Local Data & Storage Management
-          </h2>
+      <div className="animate-rise rounded-3xl bg-card p-6 space-y-5 shadow-soft border border-border/70">
+        <div className="flex items-center gap-3 border-b border-border pb-4">
+          <div className="grid size-10 place-items-center rounded-2xl bg-sky-soft text-sky">
+            <Database className="size-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">
+              Data & storage
+            </h2>
+            <p className="text-xs text-muted-foreground">Export backups and manage offline storage</p>
+          </div>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4">
@@ -704,12 +719,17 @@ export default function SettingsPage() {
       </div>
 
       {/* ── Section 4: Keyboard Shortcuts Guide ── */}
-      <div className="app-card p-6 space-y-4">
-        <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-          <Keyboard className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Keyboard Shortcuts Cheat Sheet
-          </h2>
+      <div className="animate-rise rounded-3xl bg-card p-6 space-y-4 shadow-soft border border-border/70">
+        <div className="flex items-center gap-3 border-b border-border pb-4">
+          <div className="grid size-10 place-items-center rounded-2xl bg-violet-soft text-violet">
+            <Keyboard className="size-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">
+              Keyboard shortcuts
+            </h2>
+            <p className="text-xs text-muted-foreground">Quick keybindings for desktop power users</p>
+          </div>
         </div>
 
         <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -730,12 +750,17 @@ export default function SettingsPage() {
       </div>
 
       {/* ── Section 5: Offline ML Architecture & Device Inspector ── */}
-      <div className="app-card p-6 space-y-4">
-        <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-          <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Local Machine Learning Architecture & Engine Status
-          </h2>
+      <div className="animate-rise rounded-3xl bg-card p-6 space-y-4 shadow-soft border border-border/70">
+        <div className="flex items-center gap-3 border-b border-border pb-4">
+          <div className="grid size-10 place-items-center rounded-2xl bg-mint-soft text-mint">
+            <ShieldCheck className="size-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">
+              Offline engine architecture
+            </h2>
+            <p className="text-xs text-muted-foreground">Status of locally loaded neural weights and inference engines</p>
+          </div>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-3">

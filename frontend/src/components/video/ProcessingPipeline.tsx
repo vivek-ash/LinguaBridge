@@ -29,21 +29,21 @@ export default function ProcessingPipeline({
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass-card p-6"
+      className="animate-rise rounded-3xl bg-card p-6 shadow-soft border border-border/70"
     >
       {/* Progress bar */}
-      <div className="h-1.5 rounded-full bg-white/[0.05] overflow-hidden mb-6">
+      <div className="h-2 rounded-full bg-muted overflow-hidden mb-6">
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${progress}%` }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
           className={cn(
-            'h-full rounded-full',
+            'h-full rounded-full transition-all duration-500',
             isError
-              ? 'bg-rose-500'
+              ? 'bg-rose'
               : isComplete
-                ? 'bg-emerald-500'
-                : 'bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-400'
+                ? 'bg-mint'
+                : 'bg-gradient-primary shadow-glow'
           )}
         />
       </div>
@@ -53,7 +53,6 @@ export default function ProcessingPipeline({
         {stages.map((stage, idx) => {
           const isActive = stage.id === currentStage;
           const isDone = idx < currentIdx || isComplete;
-          const isPending = idx > currentIdx && !isComplete;
 
           return (
             <motion.div
@@ -62,32 +61,32 @@ export default function ProcessingPipeline({
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: idx * 0.05 }}
               className={cn(
-                'flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all',
-                isActive && 'bg-indigo-500/15 border border-indigo-500/30 shadow-xs',
-                isDone && 'opacity-65',
+                'flex items-center gap-3 px-4 py-3 rounded-2xl transition-all',
+                isActive
+                  ? 'bg-accent font-semibold text-accent-foreground shadow-2xs'
+                  : isDone
+                    ? 'text-mint font-medium'
+                    : 'text-muted-foreground'
               )}
             >
               <div className="flex-shrink-0">
                 {isDone ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                  <CheckCircle2 className="size-5 text-mint" />
                 ) : isActive ? (
                   isError ? (
-                    <AlertCircle className="w-5 h-5 text-rose-400" />
+                    <AlertCircle className="size-5 text-rose" />
                   ) : (
-                    <Loader2 className="w-5 h-5 text-indigo-400 animate-spin" />
+                    <Loader2 className="size-5 animate-spin text-primary" />
                   )
                 ) : (
-                  <Circle className="w-5 h-5 text-slate-600" />
+                  <Circle className="size-5 opacity-40" />
                 )}
               </div>
-              <span className={cn(
-                'text-sm font-medium',
-                isActive ? 'text-slate-100 font-semibold' : isDone ? 'text-slate-300' : 'text-slate-500'
-              )}>
+              <span className="text-sm">
                 {stage.label}
               </span>
               {isActive && !isError && (
-                <span className="ml-auto text-xs text-indigo-300 font-mono font-bold bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                <span className="ml-auto text-xs text-primary font-bold bg-sun-soft px-2.5 py-0.5 rounded-full border border-primary/20">
                   {Math.round(progress)}%
                 </span>
               )}

@@ -152,13 +152,13 @@ export default function VideoCaptioning() {
   return (
     <div className="space-y-5">
       {/* Top Configuration & Metadata Bar */}
-      <div className="app-card p-4 rounded-2xl">
+      <div className="animate-rise rounded-3xl bg-card p-5 shadow-soft border border-border/70">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Language Selection Route */}
           <div className="flex items-center gap-3 flex-wrap flex-1">
             <div className="min-w-[160px] flex-1">
-              <label className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-teal-600 dark:bg-teal-400" />
+              <label className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-violet" />
                 Spoken Language
               </label>
               <LanguagePicker
@@ -168,13 +168,13 @@ export default function VideoCaptioning() {
               />
             </div>
 
-            <div className="pt-5 text-slate-400 font-bold text-lg hidden sm:block">
+            <div className="pt-5 text-muted-foreground font-bold text-lg hidden sm:block">
               →
             </div>
 
             <div className="min-w-[160px] flex-1">
-              <label className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-teal-600 dark:bg-teal-400" />
+              <label className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-mint" />
                 Target Caption Language
               </label>
               <LanguagePicker
@@ -186,24 +186,24 @@ export default function VideoCaptioning() {
 
           {/* Video Metadata / Status Indicators */}
           {store.videoUrl && (
-            <div className="flex items-center gap-3 flex-wrap justify-end border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 pt-3 md:pt-0 md:pl-4">
+            <div className="flex items-center gap-3 flex-wrap justify-end border-t md:border-t-0 md:border-l border-border pt-3 md:pt-0 md:pl-4">
               <div className="text-right">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
-                  <Film className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                  <Film className="w-3.5 h-3.5 text-primary" />
                   <span className="truncate max-w-[180px]" title={store.videoName}>
                     {store.videoName || 'Uploaded Video'}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 justify-end">
+                <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5 justify-end">
                   {store.videoDuration > 0 && (
                     <span className="flex items-center gap-1 font-mono">
-                      <Clock className="w-3 h-3 text-teal-600" />
+                      <Clock className="w-3 h-3 text-primary" />
                       {formatDuration(store.videoDuration)}
                     </span>
                   )}
                   {store.videoSize > 0 && (
                     <span className="flex items-center gap-1 font-mono">
-                      <HardDrive className="w-3 h-3 text-teal-600" />
+                      <HardDrive className="w-3 h-3 text-primary" />
                       {formatFileSize(store.videoSize)}
                     </span>
                   )}
@@ -212,7 +212,7 @@ export default function VideoCaptioning() {
 
               <button
                 onClick={handleRemove}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 transition-all border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full bg-muted hover:bg-accent text-xs font-semibold text-foreground transition-all flex items-center gap-1.5 cursor-pointer"
                 title="Replace with another video"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -224,21 +224,16 @@ export default function VideoCaptioning() {
 
         {/* AI Detection Pill when completed */}
         {isComplete && detectedLang && (
-          <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs">
+          <div className="mt-4 pt-4 border-t border-border flex items-center justify-between flex-wrap gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              <span className="text-slate-700 dark:text-slate-300">
-                Spoken Language Auto-Detected:{' '}
-                <strong className="text-teal-600 dark:text-teal-400 uppercase">{detectedLang}</strong>
+              <span className="inline-flex items-center gap-2 rounded-full bg-mint-soft px-3.5 py-1.5 font-semibold text-mint">
+                <CheckCircle2 className="w-4 h-4" />
+                Spoken Language: <strong className="uppercase">{detectedLang}</strong>
+                {langProb && ` (${Math.round(langProb * 100)}% confidence)`}
               </span>
-              {langProb && (
-                <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-mono font-bold">
-                  {Math.round(langProb * 100)}% Confidence
-                </span>
-              )}
             </div>
-            <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-              <Sparkles className="w-3 h-3 text-teal-600 dark:text-teal-400" />
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Sparkles className="w-3.5 h-3.5 text-primary" />
               <span>Two-Pass Whisper Medium + NLLB Alignment</span>
             </div>
           </div>
@@ -267,9 +262,9 @@ export default function VideoCaptioning() {
           whileTap={{ scale: 0.995 }}
           onClick={handleGenerate}
           disabled={store.isUploading}
-          className="w-full py-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-base flex items-center justify-center gap-3 transition-all shadow-xs cursor-pointer font-['Space_Grotesk']"
+          className="animate-rise group w-full py-4 rounded-full bg-gradient-primary hover:shadow-glow text-primary-foreground font-bold text-base sm:text-lg flex items-center justify-center gap-3 transition-all shadow-soft cursor-pointer"
         >
-          <Wand2 className="w-5 h-5 text-white" />
+          <Wand2 className="w-5 h-5 transition-transform group-hover:rotate-12" />
           <span>Generate Accurate AI Captions & Translations</span>
         </motion.button>
       )}
@@ -292,7 +287,7 @@ export default function VideoCaptioning() {
           className="space-y-5"
         >
           {/* Cinema Player Section */}
-          <div className="app-card rounded-2xl overflow-hidden shadow-xl bg-black">
+          <div className="rounded-3xl bg-card overflow-hidden shadow-soft border border-border/70">
             {/* Video Container with Overlaid Subtitles */}
             <div className="relative bg-black flex items-center justify-center min-h-[320px] max-h-[520px]">
               <video
@@ -334,7 +329,7 @@ export default function VideoCaptioning() {
                             currentSegment.text}
                         </p>
                         {currentSegment.text && (
-                          <p className="text-amber-300 font-medium leading-snug drop-shadow-[0_2px_4px_rgba(0,0,0,1)] text-[0.88em]">
+                          <p className="text-sun-soft font-medium leading-snug drop-shadow-[0_2px_4px_rgba(0,0,0,1)] text-[0.88em]">
                             {currentSegment.text}
                           </p>
                         )}
@@ -356,7 +351,7 @@ export default function VideoCaptioning() {
             </div>
 
             {/* Cinema Subtitle Control Bar */}
-            <div className="px-5 py-3 border-t border-slate-800 flex items-center justify-between gap-3 flex-wrap bg-slate-900 text-slate-200">
+            <div className="px-5 py-3.5 border-t border-border flex items-center justify-between gap-3 flex-wrap bg-card text-foreground">
               {/* Left Controls: CC Switch & Subtitle Modes */}
               <div className="flex items-center gap-2.5 flex-wrap">
                 <button
@@ -364,25 +359,25 @@ export default function VideoCaptioning() {
                     store.setCaptionStyle({ enabled: !store.captionStyle.enabled })
                   }
                   className={cn(
-                    'text-xs px-3.5 py-1.5 rounded-xl font-semibold transition-all flex items-center gap-1.5 border cursor-pointer',
+                    'text-xs px-4 py-2 rounded-full font-semibold transition-all flex items-center gap-1.5 cursor-pointer',
                     store.captionStyle.enabled
-                      ? 'bg-teal-600 text-white border-teal-500 shadow-xs'
-                      : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
+                      ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                      : 'bg-muted text-muted-foreground hover:text-foreground'
                   )}
                 >
                   <Subtitles className="w-3.5 h-3.5" />
-                  <span>{store.captionStyle.enabled ? 'CC Active' : 'CC Off'}</span>
+                  <span>{store.captionStyle.enabled ? 'Captions On' : 'Captions Off'}</span>
                 </button>
 
                 {store.captionStyle.enabled && (
-                  <div className="flex items-center rounded-xl bg-slate-800 p-1 border border-slate-700 gap-1">
+                  <div className="flex items-center rounded-full bg-muted p-1 gap-1">
                     <button
                       onClick={() => setSubtitleMode('translated')}
                       className={cn(
-                        'text-xs px-3 py-1 rounded-lg transition-all font-medium cursor-pointer',
+                        'text-xs px-3.5 py-1.5 rounded-full transition-all font-semibold cursor-pointer',
                         subtitleMode === 'translated'
-                          ? 'bg-teal-600 text-white shadow-xs'
-                          : 'text-slate-400 hover:text-white'
+                          ? 'bg-card text-primary shadow-soft'
+                          : 'text-muted-foreground hover:text-foreground'
                       )}
                     >
                       Translated
@@ -390,10 +385,10 @@ export default function VideoCaptioning() {
                     <button
                       onClick={() => setSubtitleMode('dual')}
                       className={cn(
-                        'text-xs px-3 py-1 rounded-lg transition-all font-medium flex items-center gap-1 cursor-pointer',
+                        'text-xs px-3.5 py-1.5 rounded-full transition-all font-semibold flex items-center gap-1 cursor-pointer',
                         subtitleMode === 'dual'
-                          ? 'bg-teal-600 text-white shadow-xs'
-                          : 'text-slate-400 hover:text-white'
+                          ? 'bg-card text-primary shadow-soft'
+                          : 'text-muted-foreground hover:text-foreground'
                       )}
                     >
                       <Layers className="w-3 h-3" />
@@ -402,10 +397,10 @@ export default function VideoCaptioning() {
                     <button
                       onClick={() => setSubtitleMode('original')}
                       className={cn(
-                        'text-xs px-3 py-1 rounded-lg transition-all font-medium cursor-pointer',
+                        'text-xs px-3.5 py-1.5 rounded-full transition-all font-semibold cursor-pointer',
                         subtitleMode === 'original'
-                          ? 'bg-teal-600 text-white shadow-xs'
-                          : 'text-slate-400 hover:text-white'
+                          ? 'bg-card text-primary shadow-soft'
+                          : 'text-muted-foreground hover:text-foreground'
                       )}
                     >
                       Original
@@ -416,19 +411,19 @@ export default function VideoCaptioning() {
 
               {/* Right Controls: Quick Font Resize & Style Modal */}
               <div className="flex items-center gap-2">
-                <div className="flex items-center bg-slate-800 rounded-xl border border-slate-700 p-0.5">
+                <div className="flex items-center bg-muted rounded-full p-1">
                   <button
                     onClick={() =>
                       store.setCaptionStyle({
                         fontSize: Math.max(12, store.captionStyle.fontSize - 2),
                       })
                     }
-                    className="px-2.5 py-1 text-xs text-slate-300 hover:text-white font-bold cursor-pointer"
+                    className="grid size-7 place-items-center rounded-full hover:bg-card text-foreground font-bold cursor-pointer text-xs"
                     title="Decrease font size"
                   >
-                    A-
+                    -
                   </button>
-                  <span className="text-xs text-teal-400 font-mono px-1">
+                  <span className="text-xs font-semibold px-2 text-foreground">
                     {store.captionStyle.fontSize}px
                   </span>
                   <button
@@ -437,20 +432,20 @@ export default function VideoCaptioning() {
                         fontSize: Math.min(36, store.captionStyle.fontSize + 2),
                       })
                     }
-                    className="px-2.5 py-1 text-xs text-slate-300 hover:text-white font-bold cursor-pointer"
+                    className="grid size-7 place-items-center rounded-full hover:bg-card text-foreground font-bold cursor-pointer text-xs"
                     title="Increase font size"
                   >
-                    A+
+                    +
                   </button>
                 </div>
 
                 <button
                   onClick={() => setShowCaptionSettings(!showCaptionSettings)}
                   className={cn(
-                    'p-2 rounded-xl transition-all border cursor-pointer',
+                    'p-2 rounded-full transition-all cursor-pointer',
                     showCaptionSettings
-                      ? 'bg-teal-600 text-white border-teal-500'
-                      : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
+                      ? 'bg-primary text-primary-foreground shadow-soft'
+                      : 'bg-muted text-muted-foreground hover:text-foreground'
                   )}
                   title="Customize Caption Appearance"
                 >
@@ -466,13 +461,13 @@ export default function VideoCaptioning() {
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  className="px-5 py-4 border-t border-slate-800 bg-slate-900/90 space-y-3"
+                  className="px-5 py-4 border-t border-border bg-card/60 space-y-3"
                 >
                   <div className="flex items-center gap-6 flex-wrap">
                     {/* Font Size Slider */}
                     <div className="flex items-center gap-2.5">
-                      <Type className="w-4 h-4 text-teal-400" />
-                      <span className="text-xs text-slate-400 font-medium">Size</span>
+                      <Type className="w-4 h-4 text-primary" />
+                      <span className="text-xs text-muted-foreground font-medium">Size</span>
                       <input
                         type="range"
                         min="12"
@@ -482,25 +477,25 @@ export default function VideoCaptioning() {
                         onChange={(e) =>
                           store.setCaptionStyle({ fontSize: parseInt(e.target.value) })
                         }
-                        className="w-24 accent-teal-600 cursor-pointer"
+                        className="w-24 accent-primary cursor-pointer"
                       />
-                      <span className="text-xs text-teal-400 font-mono w-8">
+                      <span className="text-xs text-primary font-mono w-8">
                         {store.captionStyle.fontSize}px
                       </span>
                     </div>
 
                     {/* Position Picker */}
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-400 font-medium">Position</span>
+                      <span className="text-xs text-muted-foreground font-medium">Position</span>
                       {(['bottom', 'middle', 'top'] as const).map((pos) => (
                         <button
                           key={pos}
                           onClick={() => store.setCaptionStyle({ position: pos })}
                           className={cn(
-                            'text-xs px-3 py-1 rounded-lg capitalize font-medium transition-all cursor-pointer',
+                            'text-xs px-3 py-1 rounded-full capitalize font-semibold transition-all cursor-pointer',
                             store.captionStyle.position === pos
-                              ? 'bg-teal-600 text-white shadow-xs'
-                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                              ? 'bg-primary text-primary-foreground shadow-2xs'
+                              : 'bg-muted text-muted-foreground hover:text-foreground'
                           )}
                         >
                           {pos}
@@ -510,8 +505,8 @@ export default function VideoCaptioning() {
 
                     {/* Text Color Picker */}
                     <div className="flex items-center gap-2 ml-auto">
-                      <Palette className="w-4 h-4 text-teal-400" />
-                      <span className="text-xs text-slate-400 font-medium">Text Color</span>
+                      <Palette className="w-4 h-4 text-primary" />
+                      <span className="text-xs text-muted-foreground font-medium">Text Color</span>
                       <input
                         type="color"
                         value={store.captionStyle.textColor}

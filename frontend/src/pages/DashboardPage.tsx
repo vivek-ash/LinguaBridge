@@ -68,28 +68,28 @@ export default function DashboardPage() {
       value: summary?.total_translations?.toLocaleString() || '168',
       change: '+22.4% this week',
       icon: BarChart3,
-      badgeColor: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border-teal-200 dark:border-teal-800/60'
+      badgeColor: 'bg-rose-soft text-rose'
     },
     {
       label: t('dashboard.totalCharacters') || 'Processed Characters',
       value: summary?.total_characters?.toLocaleString() || '34,200',
       change: 'High-speed throughput',
       icon: Type,
-      badgeColor: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60'
+      badgeColor: 'bg-sun-soft text-primary'
     },
     {
       label: t('dashboard.avgLatency') || 'Average Latency',
       value: `${Math.round(summary?.avg_latency_ms || 78)}ms`,
       change: 'Local offline engine',
       icon: Zap,
-      badgeColor: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800/60'
+      badgeColor: 'bg-mint-soft text-mint'
     },
     {
       label: t('dashboard.languagesUsed') || 'Active Languages',
       value: summary?.languages_used?.toString() || '16',
       change: '64 NLLB supported',
       icon: Globe,
-      badgeColor: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/60'
+      badgeColor: 'bg-sky-soft text-sky'
     },
   ];
 
@@ -98,19 +98,19 @@ export default function DashboardPage() {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="animate-rise flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold font-['Space_Grotesk'] text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            <span className="gradient-text">Analytics</span> & Performance
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+            Dashboard
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Real-time inference metrics, translation volume, and language utilization.
+          <p className="text-sm text-muted-foreground mt-1">
+            Your translation activity and engine performance at a glance.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-700 dark:text-emerald-300">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="font-mono font-medium text-[11px]">Local Engine Active</span>
+        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-mint-soft text-mint text-xs font-semibold">
+          <span className="size-2 rounded-full bg-mint animate-pulse" />
+          <span>Local Engine Active</span>
         </div>
       </div>
 
@@ -122,24 +122,18 @@ export default function DashboardPage() {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.08 }}
-            className="app-card p-5 relative overflow-hidden group hover:border-teal-400 dark:hover:border-teal-500/40 transition-all shadow-xs"
+            className="animate-rise group rounded-3xl bg-card p-5 shadow-soft transition hover:-translate-y-1 hover:shadow-glow border border-border/70"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", badgeColor)}>
-                <Icon className="w-5 h-5" />
-              </div>
-              <span className="flex items-center text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                <ArrowUpRight className="w-3.5 h-3.5 mr-0.5" />
-                Live
-              </span>
+            <div className={cn("grid size-12 place-items-center rounded-2xl transition-transform group-hover:rotate-6", badgeColor)}>
+              <Icon className="size-5" />
             </div>
 
-            <div className="space-y-1">
-              <p className="text-2xl sm:text-3xl font-bold font-['Space_Grotesk'] text-slate-900 dark:text-slate-100 tracking-tight">
+            <div className="mt-4">
+              <p className="text-sm font-semibold text-muted-foreground">{label}</p>
+              <p className="text-3xl font-extrabold text-foreground tracking-tight mt-0.5">
                 {value}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">{label}</p>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 pt-1">{change}</p>
+              <p className="text-xs text-muted-foreground pt-1">{change}</p>
             </div>
           </motion.div>
         ))}
@@ -147,21 +141,21 @@ export default function DashboardPage() {
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Daily Usage Chart */}
-        <div className="lg:col-span-2 app-card p-6">
+        <div className="lg:col-span-2 rounded-3xl bg-card p-6 shadow-soft border border-border/70 animate-rise">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                {t('dashboard.dailyUsage') || 'Daily Translation Activity'}
+              <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+                <Activity className="size-5 text-primary" />
+                {t('dashboard.dailyUsage') || 'Daily translation activity'}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Request volume over past 14 days</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Request volume over past 14 days</p>
             </div>
-            <span className="text-xs font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+            <span className="text-xs font-semibold text-muted-foreground bg-muted px-3 py-1 rounded-full">
               14-day Window
             </span>
           </div>
 
-          <div className="flex items-end gap-2 h-48 pt-6 pb-2 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-end gap-2.5 h-52 pt-6 pb-2 border-b border-border">
             {dailyData.map((d, i) => {
               const heightPct = Math.max((d.count / maxDaily) * 100, 8);
               return (
@@ -170,8 +164,8 @@ export default function DashboardPage() {
                   className="flex-1 flex flex-col items-center justify-end h-full relative group"
                 >
                   {/* Tooltip */}
-                  <div className="absolute -top-7 hidden group-hover:flex flex-col items-center z-20 pointer-events-none">
-                    <span className="text-[10px] font-mono text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded shadow-lg whitespace-nowrap">
+                  <div className="absolute -top-8 hidden group-hover:flex flex-col items-center z-20 pointer-events-none">
+                    <span className="text-xs font-semibold text-foreground bg-card border border-border px-2.5 py-1 rounded-full shadow-soft whitespace-nowrap">
                       {d.count} requests
                     </span>
                   </div>
@@ -181,28 +175,28 @@ export default function DashboardPage() {
                     initial={{ height: 0 }}
                     animate={{ height: `${heightPct}%` }}
                     transition={{ delay: i * 0.02, duration: 0.4 }}
-                    className="w-full max-w-[28px] rounded-t-lg bg-teal-600 hover:bg-teal-700 transition-colors cursor-pointer shadow-xs"
+                    className="w-full max-w-[28px] rounded-2xl bg-gradient-primary hover:brightness-110 transition cursor-pointer shadow-2xs"
                   />
                 </div>
               );
             })}
           </div>
 
-          <div className="flex justify-between mt-3 text-[11px] font-mono text-slate-400">
+          <div className="flex justify-between mt-3 text-xs font-semibold text-muted-foreground">
             <span>{dailyData[0]?.date || 'Start'}</span>
             <span>{dailyData[dailyData.length - 1]?.date || 'Latest'}</span>
           </div>
         </div>
 
         {/* Top Languages */}
-        <div className="app-card p-6">
+        <div className="rounded-3xl bg-card p-6 shadow-soft border border-border/70 animate-rise">
           <div className="flex items-center justify-between mb-5">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Globe className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                {t('dashboard.topLanguages') || 'Top Target Languages'}
+              <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+                <Globe className="size-5 text-primary" />
+                {t('dashboard.topLanguages') || 'Top languages'}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Most translated language pairs</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Most translated language pairs</p>
             </div>
           </div>
 
@@ -211,22 +205,23 @@ export default function DashboardPage() {
               const max = topLangs.target_languages[0]?.count || 1;
               const meta = LANG_NAMES[l.language] || { name: l.language.toUpperCase(), flag: '🌐' };
               const pct = Math.round((l.count / max) * 100);
+              const barColors = ['bg-sun', 'bg-violet', 'bg-mint', 'bg-rose', 'bg-sky'];
 
               return (
                 <div key={l.language} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-2 font-medium text-slate-800 dark:text-slate-200">
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="flex items-center gap-2 text-foreground">
                       <span className="text-base">{meta.flag}</span>
                       <span>{meta.name}</span>
                     </span>
-                    <span className="font-mono text-slate-500 dark:text-slate-400">{l.count} requests</span>
+                    <span className="text-muted-foreground">{l.count} requests</span>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div className="h-2.5 rounded-full bg-muted overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${pct}%` }}
                       transition={{ delay: 0.2 + i * 0.08, duration: 0.6 }}
-                      className="h-full rounded-full bg-teal-600"
+                      className={cn("h-full rounded-full", barColors[i % barColors.length])}
                     />
                   </div>
                 </div>

@@ -37,39 +37,45 @@ export default function ExportPanel({ jobId, segments, mode }: ExportPanelProps)
   };
 
   const buttons = [
-    { label: 'SRT Subtitles', icon: <Subtitles className="w-4 h-4 text-teal-600 dark:text-teal-400" />, format: 'srt', file: `subtitles_${jobId.slice(0, 8)}.srt` },
-    { label: 'VTT Web', icon: <Subtitles className="w-4 h-4 text-teal-600 dark:text-teal-400" />, format: 'vtt', file: `subtitles_${jobId.slice(0, 8)}.vtt` },
-    { label: 'Original Text', icon: <FileText className="w-4 h-4 text-slate-500" />, format: 'transcript', file: `transcript_${jobId.slice(0, 8)}.txt` },
+    { label: 'SRT subtitles', icon: <Subtitles className="w-4 h-4" />, format: 'srt', file: `subtitles_${jobId.slice(0, 8)}.srt`, tone: 'bg-rose-soft text-rose' },
+    { label: 'VTT for web', icon: <Subtitles className="w-4 h-4" />, format: 'vtt', file: `subtitles_${jobId.slice(0, 8)}.vtt`, tone: 'bg-sky-soft text-sky' },
+    { label: 'Original text', icon: <FileText className="w-4 h-4" />, format: 'transcript', file: `transcript_${jobId.slice(0, 8)}.txt`, tone: 'bg-sun-soft text-primary' },
     ...(mode === 'captioning' ? [
-      { label: 'Translated TXT', icon: <Languages className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />, format: 'translated_transcript', file: `translated_${jobId.slice(0, 8)}.txt` },
+      { label: 'Translated text', icon: <Languages className="w-4 h-4" />, format: 'translated_transcript', file: `translated_${jobId.slice(0, 8)}.txt`, tone: 'bg-mint-soft text-mint' },
     ] : [
-      { label: 'Gloss Signs', icon: <FileText className="w-4 h-4 text-amber-500" />, format: 'gloss', file: `gloss_${jobId.slice(0, 8)}.txt` },
+      { label: 'Gloss signs', icon: <FileText className="w-4 h-4" />, format: 'gloss', file: `gloss_${jobId.slice(0, 8)}.txt`, tone: 'bg-sun-soft text-primary' },
     ]),
   ];
 
   return (
-    <div className="app-card p-4 space-y-3">
-      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-        <Download className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-        Export & Localization Subtitles
+    <div className="rounded-3xl bg-card p-5 space-y-4 shadow-soft border border-border/70 h-fit">
+      <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+        <Download className="w-5 h-5 text-primary" />
+        Export subtitles
       </h3>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid gap-2.5">
         {buttons.map(btn => (
           <button
             key={btn.format}
             onClick={() => downloadFile(btn.format, btn.file)}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-teal-400 text-slate-800 dark:text-slate-200 transition-all text-xs font-semibold cursor-pointer shadow-xs"
+            className={`flex items-center justify-between rounded-2xl px-4 py-3 font-semibold text-xs sm:text-sm transition hover:-translate-y-0.5 cursor-pointer ${btn.tone}`}
           >
-            {btn.icon}
-            {btn.label}
+            <span className="flex items-center gap-2">
+              {btn.icon}
+              {btn.label}
+            </span>
+            <Download className="w-4 h-4 opacity-70" />
           </button>
         ))}
         <button
           onClick={copyTranscript}
-          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-teal-400 text-slate-800 dark:text-slate-200 transition-all text-xs font-semibold cursor-pointer shadow-xs"
+          className="flex items-center justify-between rounded-2xl bg-muted px-4 py-3 font-semibold text-xs sm:text-sm text-foreground transition hover:-translate-y-0.5 cursor-pointer hover:bg-accent"
         >
-          <Copy className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-          Copy All
+          <span className="flex items-center gap-2">
+            <Copy className="w-4 h-4 text-primary" />
+            Copy all
+          </span>
+          <Copy className="w-4 h-4 opacity-70" />
         </button>
       </div>
     </div>
