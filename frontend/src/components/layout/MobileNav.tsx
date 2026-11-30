@@ -12,7 +12,7 @@ const items = [
 
 export default function MobileNav() {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-t border-slate-200 dark:border-slate-800 px-3 py-1.5 safe-area-bottom shadow-lg transition-colors duration-200">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 dark:bg-stone-900/90 backdrop-blur-2xl border-t border-stone-200/80 dark:border-stone-800/80 px-3 py-2 safe-area-bottom shadow-lg transition-colors duration-200">
       <div className="flex justify-around items-center">
         {items.map(({ path, icon: Icon, label }) => (
           <NavLink
@@ -20,10 +20,10 @@ export default function MobileNav() {
             to={path}
             className={({ isActive }) =>
               cn(
-                'flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-medium transition-all',
+                'flex flex-col items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all',
                 isActive
-                  ? 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 shadow-xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'text-primary bg-amber-100/80 dark:bg-amber-950/50 shadow-soft'
+                  : 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               )
             }
           >

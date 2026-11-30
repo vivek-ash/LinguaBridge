@@ -26,17 +26,21 @@ export default function Sidebar() {
   return (
     <motion.aside
       initial={false}
-      animate={{ width: collapsed ? 72 : 248 }}
+      animate={{ width: collapsed ? 72 : 256 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="h-screen flex flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 relative z-30 select-none shadow-xs"
+      className="h-screen flex flex-col border-r border-stone-200/80 dark:border-stone-800/80 bg-white/80 dark:bg-stone-900/80 backdrop-blur-xl relative z-30 select-none shadow-xs"
     >
       {/* Brand Header */}
       <NavLink
         to="/"
-        className="flex items-center gap-3 px-4 h-16 border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group"
+        className="flex items-center gap-3 px-4 h-16 border-b border-stone-200/70 dark:border-stone-800/70 hover:bg-stone-50 dark:hover:bg-stone-800/50 transition-colors group"
       >
-        <div className="w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-md shadow-teal-500/20 flex-shrink-0">
-          <Globe className="w-5 h-5 group-hover:scale-105 transition-transform" />
+        <div className="size-10 rounded-2xl bg-amber-50 dark:bg-stone-800 flex items-center justify-center shadow-xs flex-shrink-0">
+          <svg viewBox="0 0 40 40" className="size-8 shrink-0 group-hover:scale-105 transition-transform" aria-hidden>
+            <rect x="2" y="6" width="24" height="20" rx="8" fill="oklch(0.68 0.19 38)" />
+            <rect x="14" y="14" width="24" height="20" rx="8" fill="oklch(0.68 0.16 160)" opacity="0.9" />
+            <path d="M20 22h12M20 27h8" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
         </div>
 
         {!collapsed && (
@@ -46,25 +50,25 @@ export default function Sidebar() {
             className="flex flex-col min-w-0"
           >
             <div className="flex items-center gap-2">
-              <span className="font-bold text-base brand-title text-slate-900 dark:text-slate-100">
+              <span className="font-extrabold text-base tracking-tight text-stone-900 dark:text-stone-100">
                 LinguaBridge
               </span>
-              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800/60 font-mono">
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-mono">
                 v2.5
               </span>
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-              Neural Translation Engine
+            <span className="text-[11px] text-stone-500 dark:text-stone-400 font-medium">
+              Neural Translation Studio
             </span>
           </motion.div>
         )}
       </NavLink>
 
       {/* Navigation Links */}
-      <nav className="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto">
+      <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
         <div className="px-3 pb-2">
           {!collapsed ? (
-            <span className="text-[11px] font-semibold tracking-wider text-slate-400 dark:text-slate-500 uppercase font-mono">
+            <span className="text-[10px] font-bold tracking-wider text-stone-400 dark:text-stone-500 uppercase font-mono">
               Workspace
             </span>
           ) : (
@@ -78,10 +82,10 @@ export default function Sidebar() {
             to={path}
             className={({ isActive }) =>
               cn(
-                'group relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150',
+                'group relative flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all duration-150',
                 isActive
-                  ? 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800/60 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                  ? 'bg-amber-100/70 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60 shadow-xs font-semibold'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100/80 dark:hover:bg-stone-800/60'
               )
             }
           >
@@ -89,10 +93,10 @@ export default function Sidebar() {
               <>
                 <Icon
                   className={cn(
-                    'w-4.5 h-4.5 flex-shrink-0 transition-colors',
-                    isActive ? 'text-teal-600 dark:text-teal-400' : 'text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                    'w-5 h-5 flex-shrink-0 transition-transform group-hover:scale-110',
+                    isActive ? 'text-primary' : 'text-stone-500 group-hover:text-stone-700 dark:group-hover:text-stone-300'
                   )}
-                  strokeWidth={1.8}
+                  strokeWidth={isActive ? 2.2 : 1.8}
                 />
 
                 {!collapsed && (
@@ -103,7 +107,7 @@ export default function Sidebar() {
                   >
                     <span className="truncate">{t(labelKey)}</span>
                     {badge && (
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200 dark:border-stone-700">
                         {badge}
                       </span>
                     )}
@@ -115,27 +119,32 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      {/* Bottom Engine Status Card */}
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+      {/* Bottom Engine Status Card with Globe Emoji & Soft Warm Tone */}
+      <div className="p-3 border-t border-stone-200/70 dark:border-stone-800/70">
         {!collapsed ? (
-          <div className="p-3 rounded-xl bg-white dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 shadow-xs space-y-1.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">Local Engine</span>
+          <div className="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 shadow-xs space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl animate-float">🌍</span>
+              <div className="min-w-0">
+                <p className="text-xs font-bold leading-tight text-stone-900 dark:text-stone-100">
+                  Speaks Together
+                </p>
+                <p className="text-[10px] text-stone-500 dark:text-stone-400 truncate">
+                  NLLB-200 & Whisper Local
+                </p>
               </div>
-              <span className="text-[10px] font-mono font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
-                READY
-              </span>
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between font-mono">
-              <span>NLLB-200</span>
-              <span>Whisper</span>
+            <div className="flex items-center justify-between pt-2 border-t border-amber-200/40 dark:border-amber-800/30 text-[10px] font-semibold text-stone-600 dark:text-stone-400">
+              <span className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                Offline Engine
+              </span>
+              <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">READY</span>
             </div>
           </div>
         ) : (
           <div className="flex justify-center" title="Local Engine Ready">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
           </div>
         )}
       </div>
@@ -143,7 +152,7 @@ export default function Sidebar() {
       {/* Collapse Toggle Button */}
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="absolute -right-3 top-18 w-6 h-6 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 hover:border-teal-400 shadow-sm z-40 transition-colors cursor-pointer"
+        className="absolute -right-3 top-18 w-6 h-6 rounded-full bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:text-primary hover:border-primary shadow-sm z-40 transition-colors cursor-pointer"
         aria-label="Toggle sidebar"
       >
         {collapsed ? (
