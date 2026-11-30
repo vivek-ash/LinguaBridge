@@ -16,6 +16,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Three.js](https://img.shields.io/badge/Three.js-R186-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org)
 [![Framer Motion](https://img.shields.io/badge/Framer_Motion-14-FF0055?style=flat-square&logo=framer&logoColor=white)](https://www.framer.com/motion/)
+[![Vercel Deployment](https://img.shields.io/badge/Vercel-Live_Demo-000000?style=flat-square&logo=vercel&logoColor=white)](https://linguabridge-lac.vercel.app/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square)](LICENSE)
 [![Offline](https://img.shields.io/badge/100%25_Offline-No_Cloud_APIs-10B981?style=flat-square&logo=shield&logoColor=white)](#-why-linguabridge)
@@ -27,7 +28,11 @@
 
 <br/>
 
-[Why LinguaBridge?](#-why-linguabridge) · [Features](#-features) · [Architecture](#-system-architecture) · [Quick Start](#-quick-start) · [API](#-api-reference) · [Languages](#-supported-languages-63) · [Roadmap](#-roadmap)
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-linguabridge--lac.vercel.app-00C9A7?style=for-the-badge&logo=vercel&logoColor=white)](https://linguabridge-lac.vercel.app/)
+
+<br/>
+
+[Live Demo](https://linguabridge-lac.vercel.app/) · [Why LinguaBridge?](#-why-linguabridge) · [Features](#-features) · [Architecture](#-system-architecture) · [Quick Start](#-quick-start) · [API](#-api-reference) · [Languages](#-supported-languages-63) · [Roadmap](#-roadmap)
 
 <br/>
 
@@ -250,7 +255,11 @@ graph TB
 <td>Parameter-efficient fine-tuning for Indic dialect specialization</td>
 </tr>
 <tr>
-<td rowspan="2"><strong>Infrastructure</strong></td>
+<td rowspan="3"><strong>Infrastructure & Deployment</strong></td>
+<td><img src="https://img.shields.io/badge/Vercel-Deployment-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel"/></td>
+<td>Edge cloud deployment for web application</td>
+</tr>
+<tr>
 <td><img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker"/></td>
 <td>Containerized local deployment</td>
 </tr>
@@ -318,6 +327,13 @@ LinguaBridge/
 <br/>
 
 ## 🚀 Quick Start
+
+### 🌐 Live Web App
+
+The frontend application is live and deployed on Vercel:
+👉 **[https://linguabridge-lac.vercel.app/](https://linguabridge-lac.vercel.app/)**
+
+> **Offline Architecture Note**: For the complete zero-cloud neural experience (Meta NLLB-200 local translation and OpenAI Whisper transcription), run the local FastAPI backend server on your machine or configure `VITE_API_URL` to point to your self-hosted backend.
 
 ### Prerequisites
 
@@ -392,8 +408,9 @@ npm run dev -- --host 0.0.0.0 --port 5173
 
 | Service | URL |
 |---------|-----|
-| **Frontend** | [http://localhost:5173](http://localhost:5173) |
-| **API Docs** | [http://localhost:8000/docs](http://localhost:8000/docs) |
+| **Vercel Live Demo** | [https://linguabridge-lac.vercel.app](https://linguabridge-lac.vercel.app) |
+| **Local Frontend** | [http://localhost:5173](http://localhost:5173) |
+| **API Docs (Swagger UI)** | [http://localhost:8000/docs](http://localhost:8000/docs) |
 
 </details>
 
