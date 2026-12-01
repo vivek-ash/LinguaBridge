@@ -37,28 +37,25 @@ export default function ExportPanel({ jobId, segments, mode }: ExportPanelProps)
   };
 
   const buttons = [
-    { label: 'SRT subtitles', icon: <Subtitles className="w-4 h-4" />, format: 'srt', file: `subtitles_${jobId.slice(0, 8)}.srt`, tone: 'bg-rose-soft text-rose' },
-    { label: 'VTT for web', icon: <Subtitles className="w-4 h-4" />, format: 'vtt', file: `subtitles_${jobId.slice(0, 8)}.vtt`, tone: 'bg-sky-soft text-sky' },
-    { label: 'Original text', icon: <FileText className="w-4 h-4" />, format: 'transcript', file: `transcript_${jobId.slice(0, 8)}.txt`, tone: 'bg-sun-soft text-primary' },
+    { label: 'SRT subtitles', icon: <Subtitles className="w-4 h-4" />, format: 'srt', file: `subtitles_${jobId.slice(0, 8)}.srt` },
+    { label: 'VTT for web', icon: <Subtitles className="w-4 h-4" />, format: 'vtt', file: `subtitles_${jobId.slice(0, 8)}.vtt` },
+    { label: 'Original text', icon: <FileText className="w-4 h-4" />, format: 'transcript', file: `transcript_${jobId.slice(0, 8)}.txt` },
     ...(mode === 'captioning' ? [
-      { label: 'Translated text', icon: <Languages className="w-4 h-4" />, format: 'translated_transcript', file: `translated_${jobId.slice(0, 8)}.txt`, tone: 'bg-mint-soft text-mint' },
+      { label: 'Translated text', icon: <Languages className="w-4 h-4" />, format: 'translated_transcript', file: `translated_${jobId.slice(0, 8)}.txt` },
     ] : [
-      { label: 'Gloss signs', icon: <FileText className="w-4 h-4" />, format: 'gloss', file: `gloss_${jobId.slice(0, 8)}.txt`, tone: 'bg-sun-soft text-primary' },
+      { label: 'Gloss signs', icon: <FileText className="w-4 h-4" />, format: 'gloss', file: `gloss_${jobId.slice(0, 8)}.txt` },
     ]),
   ];
 
   return (
-    <div className="rounded-3xl bg-card p-5 space-y-4 shadow-soft border border-border/70 h-fit">
-      <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-        <Download className="w-5 h-5 text-primary" />
-        Export subtitles
-      </h3>
+    <div className="rounded-3xl bg-card p-5 space-y-4 border border-border h-fit">
+      <h3 className="text-base font-bold text-foreground">Export</h3>
       <div className="grid gap-2.5">
         {buttons.map(btn => (
           <button
             key={btn.format}
             onClick={() => downloadFile(btn.format, btn.file)}
-            className={`flex items-center justify-between rounded-2xl px-4 py-3 font-semibold text-xs sm:text-sm transition hover:-translate-y-0.5 cursor-pointer ${btn.tone}`}
+            className="flex cursor-pointer items-center justify-between rounded-xl border border-border px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-muted"
           >
             <span className="flex items-center gap-2">
               {btn.icon}
@@ -69,13 +66,12 @@ export default function ExportPanel({ jobId, segments, mode }: ExportPanelProps)
         ))}
         <button
           onClick={copyTranscript}
-          className="flex items-center justify-between rounded-2xl bg-muted px-4 py-3 font-semibold text-xs sm:text-sm text-foreground transition hover:-translate-y-0.5 cursor-pointer hover:bg-accent"
+          className="flex cursor-pointer items-center justify-between rounded-xl bg-muted px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <span className="flex items-center gap-2">
-            <Copy className="w-4 h-4 text-primary" />
-            Copy all
+            <Copy className="w-4 h-4" />
+            Copy transcript
           </span>
-          <Copy className="w-4 h-4 opacity-70" />
         </button>
       </div>
     </div>

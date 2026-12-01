@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Wand2,
+  ArrowRight,
+  Captions,
   Settings2,
   Type,
   Palette,
@@ -9,7 +10,6 @@ import {
   Clock,
   HardDrive,
   RefreshCw,
-  Sparkles,
   Subtitles,
   Layers,
   CheckCircle2,
@@ -22,13 +22,14 @@ import VideoUploader from './VideoUploader';
 import ProcessingPipeline from './ProcessingPipeline';
 import TranscriptPanel from './TranscriptPanel';
 import ExportPanel from './ExportPanel';
+import { languageName } from '@/components/common/ui';
 import { cn } from '@/lib/utils';
 
 const CAPTION_STAGES = [
-  { id: 'extracting_audio', label: 'Extracting High-Fidelity Audio' },
-  { id: 'transcribing', label: 'Transcribing Speech (Whisper Model)' },
-  { id: 'translating', label: 'Translating Captions (Two-Pass High Accuracy)' },
-  { id: 'complete', label: 'Complete & Synchronized' },
+  { id: 'extracting_audio', label: 'Extracting audio' },
+  { id: 'transcribing', label: 'Transcribing speech' },
+  { id: 'translating', label: 'Translating captions' },
+  { id: 'complete', label: 'Syncing to the video' },
 ];
 
 function formatDuration(seconds: number): string {
@@ -91,7 +92,7 @@ export default function VideoCaptioning() {
             clearInterval(pollRef.current!);
             const result = await getVideoResult(job.job_id);
             store.setCurrentJob({ ...status, job_id: job.job_id, result });
-            toast.success('AI Captions generated with full synchronization!');
+            toast.success('Captions are ready');
           } else if (status.status === 'error') {
             clearInterval(pollRef.current!);
             toast.error(status.error || 'Caption generation failed');
@@ -152,15 +153,12 @@ export default function VideoCaptioning() {
   return (
     <div className="space-y-5">
       {/* Top Configuration & Metadata Bar */}
-      <div className="animate-rise rounded-3xl bg-card p-5 shadow-soft border border-border/70">
+      <div className="animate-rise panel p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Language Selection Route */}
           <div className="flex items-center gap-3 flex-wrap flex-1">
-            <div className="min-w-[160px] flex-1">
-              <label className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-violet" />
-                Spoken Language
-              </label>
+            <div className="min-w-[160px]">
+              <span className="mb-2 block text-sm font-semibold text-foreground">Spoken language</span>
               <LanguagePicker
                 value={sourceLang}
                 onChange={setSourceLang}
@@ -168,15 +166,10 @@ export default function VideoCaptioning() {
               />
             </div>
 
-            <div className="pt-5 text-muted-foreground font-bold text-lg hidden sm:block">
-              →
-            </div>
+            <ArrowRight className="mt-6 hidden size-4 text-muted-foreground sm:block" />
 
-            <div className="min-w-[160px] flex-1">
-              <label className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-mint" />
-                Target Caption Language
-              </label>
+            <div className="min-w-[160px]">
+              <span className="mb-2 block text-sm font-semibold text-foreground">Caption language</span>
               <LanguagePicker
                 value={targetLang}
                 onChange={setTargetLang}
@@ -196,13 +189,13 @@ export default function VideoCaptioning() {
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5 justify-end">
                   {store.videoDuration > 0 && (
-                    <span className="flex items-center gap-1 font-mono">
+                    <span className="flex items-center gap-1 tabular-nums">
                       <Clock className="w-3 h-3 text-primary" />
                       {formatDuration(store.videoDuration)}
                     </span>
                   )}
                   {store.videoSize > 0 && (
-                    <span className="flex items-center gap-1 font-mono">
+                    <span className="flex items-center gap-1 tabular-nums">
                       <HardDrive className="w-3 h-3 text-primary" />
                       {formatFileSize(store.videoSize)}
                     </span>
@@ -228,13 +221,9 @@ export default function VideoCaptioning() {
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-2 rounded-full bg-mint-soft px-3.5 py-1.5 font-semibold text-mint">
                 <CheckCircle2 className="w-4 h-4" />
-                Spoken Language: <strong className="uppercase">{detectedLang}</strong>
+                Spoken language: <strong>{languageName(detectedLang)}</strong>
                 {langProb && ` (${Math.round(langProb * 100)}% confidence)`}
               </span>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
-              <span>Two-Pass Whisper Medium + NLLB Alignment</span>
             </div>
           </div>
         )}
@@ -258,15 +247,29 @@ export default function VideoCaptioning() {
         <motion.button
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={{ scale: 1.005 }}
-          whileTap={{ scale: 0.995 }}
+          whileTap={{ scale: 0.99 }}
           onClick={handleGenerate}
           disabled={store.isUploading}
-          className="animate-rise group w-full py-4 rounded-full bg-gradient-primary hover:shadow-glow text-primary-foreground font-bold text-base sm:text-lg flex items-center justify-center gap-3 transition-all shadow-soft cursor-pointer"
+          className="flex h-13 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-primary text-base font-semibold text-primary-foreground transition-[filter] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
         >
-          <Wand2 className="w-5 h-5 transition-transform group-hover:rotate-12" />
-          <span>Generate Accurate AI Captions & Translations</span>
+          <Captions className="size-5" />
+          <span>{store.isUploading ? 'Uploading video' : 'Generate captions'}</span>
         </motion.button>
+      )}
+
+      {store.currentJob?.status === 'error' && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-rose-soft p-5 text-rose">
+          <div>
+            <p className="font-bold">Captions could not be generated</p>
+            <p className="mt-0.5 text-sm">{store.currentJob.error || 'The engine stopped before finishing this video.'}</p>
+          </div>
+          <button
+            onClick={() => store.setCurrentJob(null)}
+            className="cursor-pointer rounded-full bg-destructive px-5 py-2.5 text-sm font-semibold text-destructive-foreground"
+          >
+            Try again
+          </button>
+        </div>
       )}
 
       {/* Processing Pipeline Animation */}
@@ -287,7 +290,7 @@ export default function VideoCaptioning() {
           className="space-y-5"
         >
           {/* Cinema Player Section */}
-          <div className="rounded-3xl bg-card overflow-hidden shadow-soft border border-border/70">
+          <div className="rounded-3xl bg-card overflow-hidden border border-border">
             {/* Video Container with Overlaid Subtitles */}
             <div className="relative bg-black flex items-center justify-center min-h-[320px] max-h-[520px]">
               <video
@@ -314,7 +317,7 @@ export default function VideoCaptioning() {
                   )}
                 >
                   <div
-                    className="px-6 py-3 rounded-2xl max-w-[88%] text-center backdrop-blur-md shadow-2xl border border-white/15"
+                    className="px-6 py-3 rounded-2xl max-w-[88%] text-center backdrop-blur-md "
                     style={{
                       backgroundColor: store.captionStyle.bgColor || 'rgba(0,0,0,0.82)',
                       color: store.captionStyle.textColor || '#ffffff',
@@ -361,12 +364,12 @@ export default function VideoCaptioning() {
                   className={cn(
                     'text-xs px-4 py-2 rounded-full font-semibold transition-all flex items-center gap-1.5 cursor-pointer',
                     store.captionStyle.enabled
-                      ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                      ? 'bg-gradient-primary text-primary-foreground shadow-xs'
                       : 'bg-muted text-muted-foreground hover:text-foreground'
                   )}
                 >
                   <Subtitles className="w-3.5 h-3.5" />
-                  <span>{store.captionStyle.enabled ? 'Captions On' : 'Captions Off'}</span>
+                  <span>{store.captionStyle.enabled ? 'Captions on' : 'Captions off'}</span>
                 </button>
 
                 {store.captionStyle.enabled && (
@@ -392,7 +395,7 @@ export default function VideoCaptioning() {
                       )}
                     >
                       <Layers className="w-3 h-3" />
-                      Dual Subtitles
+                      Both
                     </button>
                     <button
                       onClick={() => setSubtitleMode('original')}
@@ -419,7 +422,7 @@ export default function VideoCaptioning() {
                       })
                     }
                     className="grid size-7 place-items-center rounded-full hover:bg-card text-foreground font-bold cursor-pointer text-xs"
-                    title="Decrease font size"
+                    title="Smaller captions" aria-label="Smaller captions"
                   >
                     -
                   </button>
@@ -433,7 +436,7 @@ export default function VideoCaptioning() {
                       })
                     }
                     className="grid size-7 place-items-center rounded-full hover:bg-card text-foreground font-bold cursor-pointer text-xs"
-                    title="Increase font size"
+                    title="Larger captions" aria-label="Larger captions"
                   >
                     +
                   </button>
@@ -447,7 +450,7 @@ export default function VideoCaptioning() {
                       ? 'bg-primary text-primary-foreground shadow-soft'
                       : 'bg-muted text-muted-foreground hover:text-foreground'
                   )}
-                  title="Customize Caption Appearance"
+                  title="Caption style" aria-label="Caption style"
                 >
                   <Settings2 className="w-4 h-4" />
                 </button>
@@ -479,7 +482,7 @@ export default function VideoCaptioning() {
                         }
                         className="w-24 accent-primary cursor-pointer"
                       />
-                      <span className="text-xs text-primary font-mono w-8">
+                      <span className="text-xs text-primary tabular-nums w-8">
                         {store.captionStyle.fontSize}px
                       </span>
                     </div>

@@ -13,16 +13,16 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return this.props.fallback || (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-red-600/10 border border-red-600/20 flex items-center justify-center mb-4">
-            <AlertTriangle className="w-7 h-7 text-red-400" />
+          <div className="w-14 h-14 rounded-2xl bg-rose/10 border border-rose/30 flex items-center justify-center mb-4">
+            <AlertTriangle className="w-7 h-7 text-rose" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-200 mb-1">Something went wrong</h3>
-          <p className="text-sm text-gray-500 mb-4 max-w-md">{this.state.error?.message}</p>
+          <h3 className="text-lg font-bold text-foreground mb-1">Something went wrong</h3>
+          <p className="text-sm text-muted-foreground mb-4 max-w-md">{this.state.error?.message}</p>
           <button
             onClick={() => this.setState({ hasError: false })}
-            className="px-4 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-sm hover:bg-white/[0.08] transition-colors"
+            className="cursor-pointer rounded-full border border-input px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
           >
-            Try Again
+            Try again
           </button>
         </div>
       );

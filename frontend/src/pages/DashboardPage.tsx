@@ -1,58 +1,81 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import {
-  BarChart3, Globe, Clock, Type, TrendingUp, Activity,
-  Sparkles, Zap, ArrowUpRight
-} from 'lucide-react';
+import { BarChart3, Info } from 'lucide-react';
 import { getAnalyticsSummary, getDailyUsage, getTopLanguages } from '@/lib/api';
-import { LoadingState } from '@/components/common/EmptyState';
+import { EmptyState, LoadingState } from '@/components/common/EmptyState';
+import { LangGlyph, PageHeader, languageName } from '@/components/common/ui';
+import { CountUp } from '@/components/motion/CountUp';
 import { cn } from '@/lib/utils';
 
-const LANG_NAMES: Record<string, { name: string; flag: string }> = {
-  en: { name: 'English', flag: '🇬🇧' },
-  hi: { name: 'Hindi', flag: '🇮🇳' },
-  pa: { name: 'Punjabi (ਪੰਜਾਬੀ)', flag: '🇮🇳' },
-  es: { name: 'Spanish', flag: '🇪🇸' },
-  fr: { name: 'French', flag: '🇫🇷' },
-  ta: { name: 'Tamil', flag: '🇮🇳' },
-  te: { name: 'Telugu', flag: '🇮🇳' },
-  bn: { name: 'Bengali', flag: '🇧🇩' },
-  de: { name: 'German', flag: '🇩🇪' },
-  ar: { name: 'Arabic', flag: '🇸🇦' },
+interface DayCount {
+  date: string;
+  count: number;
+}
+
+// Shown, clearly labelled, only when the analytics API cannot be reached
+// (for example on the hosted demo, which has no backend).
+const SAMPLE = {
+  summary: { total_translations: 168, total_characters: 34200, avg_latency_ms: 78, languages_used: 16 },
+  counts: [3, 0, 5, 8, 4, 2, 0, 6, 9, 7, 3, 1, 4, 10, 12, 6, 5, 0, 2, 8, 11, 9, 4, 3, 7, 13, 8, 5, 6, 7],
+  languages: {
+    target_languages: [
+      { language: 'pa', count: 61 },
+      { language: 'hi', count: 49 },
+      { language: 'en', count: 31 },
+      { language: 'ta', count: 16 },
+      { language: 'es', count: 11 },
+    ],
+  },
 };
+
+const STAT_TONES = [
+  'bg-primary-surface text-primary-surface-foreground',
+  'bg-marigold text-marigold-foreground',
+  'bg-frame text-frame-foreground',
+  'bg-card text-foreground',
+];
+
+const DAYS = 30;
+
+/** The API omits days without activity; the axis needs all of them. */
+function fillDays(rows: DayCount[]): DayCount[] {
+  const byDate = new Map(rows.map((r) => [r.date, r.count]));
+  return Array.from({ length: DAYS }, (_, i) => {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() - (DAYS - 1 - i));
+    const date = d.toISOString().slice(0, 10);
+    return { date, count: byDate.get(date) ?? 0 };
+  });
+}
+
+const formatDay = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 export default function DashboardPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [summary, setSummary] = useState<any>(null);
-  const [dailyData, setDailyData] = useState<any[]>([]);
+  const [dailyData, setDailyData] = useState<DayCount[]>([]);
   const [topLangs, setTopLangs] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [isSample, setIsSample] = useState(false);
 
   useEffect(() => {
     const load = async () => {
       try {
         const [s, d, l] = await Promise.all([getAnalyticsSummary(), getDailyUsage(), getTopLanguages()]);
+        if (typeof s !== 'object' || !Array.isArray(d?.daily_usage)) throw new Error('Unexpected analytics response');
         setSummary(s);
-        setDailyData(d.daily_usage || []);
+        setDailyData(fillDays(d.daily_usage));
         setTopLangs(l);
       } catch {
-        // Fallback demo statistics
-        setSummary({
-          total_translations: 168,
-          total_characters: 34200,
-          avg_latency_ms: 78,
-          languages_used: 16,
-          favorites: 12
-        });
-        setDailyData(Array.from({ length: 14 }, (_, i) => ({
-          date: `11-${(i + 1).toString().padStart(2, '0')}`,
-          count: Math.floor(Math.random() * 25) + 6
-        })));
-        setTopLangs({
-          source_languages: [{ language: 'en', count: 88 }, { language: 'hi', count: 42 }, { language: 'pa', count: 38 }],
-          target_languages: [{ language: 'pa', count: 76 }, { language: 'hi', count: 64 }, { language: 'en', count: 48 }, { language: 'ta', count: 22 }, { language: 'es', count: 18 }]
-        });
+        setIsSample(true);
+        setSummary(SAMPLE.summary);
+        const days = fillDays([]);
+        setDailyData(days.map((day, i) => ({ ...day, count: SAMPLE.counts[i] })));
+        setTopLangs(SAMPLE.languages);
       } finally {
         setLoading(false);
       }
@@ -60,176 +83,158 @@ export default function DashboardPage() {
     load();
   }, []);
 
-  if (loading) return <LoadingState />;
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-6xl space-y-4">
+        <PageHeader title={t('nav.dashboard')} description="What you have translated, and how quickly." />
+        <LoadingState text="Loading activity" />
+      </div>
+    );
+  }
 
-  const statCards = [
-    {
-      label: t('dashboard.totalTranslations') || 'Total Translations',
-      value: summary?.total_translations?.toLocaleString() || '168',
-      change: '+22.4% this week',
-      icon: BarChart3,
-      badgeColor: 'bg-rose-soft text-rose'
-    },
-    {
-      label: t('dashboard.totalCharacters') || 'Processed Characters',
-      value: summary?.total_characters?.toLocaleString() || '34,200',
-      change: 'High-speed throughput',
-      icon: Type,
-      badgeColor: 'bg-sun-soft text-primary'
-    },
-    {
-      label: t('dashboard.avgLatency') || 'Average Latency',
-      value: `${Math.round(summary?.avg_latency_ms || 78)}ms`,
-      change: 'Local offline engine',
-      icon: Zap,
-      badgeColor: 'bg-mint-soft text-mint'
-    },
-    {
-      label: t('dashboard.languagesUsed') || 'Active Languages',
-      value: summary?.languages_used?.toString() || '16',
-      change: '64 NLLB supported',
-      icon: Globe,
-      badgeColor: 'bg-sky-soft text-sky'
-    },
+  const latency = Math.round(summary?.avg_latency_ms || 0);
+  const stats = [
+    { label: t('dashboard.totalTranslations'), value: <CountUp value={summary?.total_translations ?? 0} /> },
+    { label: t('dashboard.totalCharacters'), value: <CountUp value={summary?.total_characters ?? 0} /> },
+    { label: t('dashboard.avgLatency'), value: latency ? <CountUp value={latency} suffix=" ms" /> : 'No data' },
+    { label: t('dashboard.languagesUsed'), value: <CountUp value={summary?.languages_used ?? 0} /> },
   ];
 
   const maxDaily = Math.max(...dailyData.map((d) => d.count), 1);
+  const peak = dailyData.findIndex((d) => d.count === maxDaily);
+  const targets: { language: string; count: number }[] = (topLangs?.target_languages || []).slice(0, 5);
+  const maxLang = targets[0]?.count || 1;
+  const isEmpty = !isSample && !summary?.total_translations;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="animate-rise flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-            Dashboard
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Your translation activity and engine performance at a glance.
+    <div className="mx-auto max-w-6xl space-y-4">
+      <PageHeader title={t('nav.dashboard')} description="What you have translated, and how quickly." />
+
+      {isSample && (
+        <div role="status" className="flex items-start gap-3 rounded-xl bg-sun-soft px-4 py-3 text-sm text-sun">
+          <Info className="mt-0.5 size-4 shrink-0" />
+          <p>
+            <strong>Sample data.</strong> The translation engine is not reachable, so these figures are only an example.
           </p>
         </div>
+      )}
 
-        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-mint-soft text-mint text-xs font-semibold">
-          <span className="size-2 rounded-full bg-mint animate-pulse" />
-          <span>Local Engine Active</span>
-        </div>
-      </div>
+      {isEmpty ? (
+        <EmptyState
+          icon={BarChart3}
+          title="Nothing to chart yet"
+          description="Translate something and your activity will show up here."
+          action={{ label: 'Start translating', onClick: () => navigate('/translate') }}
+        />
+      ) : (
+        <>
+          {/* Figures */}
+          <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[1.5fr_1.5fr_1fr_1fr]">
+            {stats.map(({ label, value }, i) => (
+              <div
+                key={label}
+                className={cn('flex min-h-36 flex-col-reverse justify-between gap-4 rounded-3xl p-5 sm:min-h-40 sm:p-6', STAT_TONES[i])}
+              >
+                <dt className="text-base font-medium leading-tight">{label}</dt>
+                <dd className={cn('font-extrabold leading-none tracking-tight', i < 2 ? 'text-4xl sm:text-6xl' : 'text-4xl sm:text-5xl')}>
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
 
-      {/* Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map(({ label, value, change, icon: Icon, badgeColor }, i) => (
-          <motion.div
-            key={label}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.08 }}
-            className="animate-rise group rounded-3xl bg-card p-5 shadow-soft transition hover:-translate-y-1 hover:shadow-glow border border-border/70"
-          >
-            <div className={cn("grid size-12 place-items-center rounded-2xl transition-transform group-hover:rotate-6", badgeColor)}>
-              <Icon className="size-5" />
-            </div>
+          <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
+            {/* Daily activity */}
+            <section className="panel p-5 sm:p-6 lg:col-span-2">
+              <h2 className="text-2xl font-bold tracking-tight text-foreground">Translations per day</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">Last {DAYS} days</p>
 
-            <div className="mt-4">
-              <p className="text-sm font-semibold text-muted-foreground">{label}</p>
-              <p className="text-3xl font-extrabold text-foreground tracking-tight mt-0.5">
-                {value}
-              </p>
-              <p className="text-xs text-muted-foreground pt-1">{change}</p>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      <div className="grid lg:grid-cols-3 gap-6">
-        {/* Daily Usage Chart */}
-        <div className="lg:col-span-2 rounded-3xl bg-card p-6 shadow-soft border border-border/70 animate-rise">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <Activity className="size-5 text-primary" />
-                {t('dashboard.dailyUsage') || 'Daily translation activity'}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">Request volume over past 14 days</p>
-            </div>
-            <span className="text-xs font-semibold text-muted-foreground bg-muted px-3 py-1 rounded-full">
-              14-day Window
-            </span>
-          </div>
-
-          <div className="flex items-end gap-2.5 h-52 pt-6 pb-2 border-b border-border">
-            {dailyData.map((d, i) => {
-              const heightPct = Math.max((d.count / maxDaily) * 100, 8);
-              return (
-                <div
-                  key={d.date}
-                  className="flex-1 flex flex-col items-center justify-end h-full relative group"
-                >
-                  {/* Tooltip */}
-                  <div className="absolute -top-8 hidden group-hover:flex flex-col items-center z-20 pointer-events-none">
-                    <span className="text-xs font-semibold text-foreground bg-card border border-border px-2.5 py-1 rounded-full shadow-soft whitespace-nowrap">
-                      {d.count} requests
-                    </span>
-                  </div>
-
-                  {/* Bar */}
-                  <motion.div
-                    initial={{ height: 0 }}
-                    animate={{ height: `${heightPct}%` }}
-                    transition={{ delay: i * 0.02, duration: 0.4 }}
-                    className="w-full max-w-[28px] rounded-2xl bg-gradient-primary hover:brightness-110 transition cursor-pointer shadow-2xs"
-                  />
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex justify-between mt-3 text-xs font-semibold text-muted-foreground">
-            <span>{dailyData[0]?.date || 'Start'}</span>
-            <span>{dailyData[dailyData.length - 1]?.date || 'Latest'}</span>
-          </div>
-        </div>
-
-        {/* Top Languages */}
-        <div className="rounded-3xl bg-card p-6 shadow-soft border border-border/70 animate-rise">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <Globe className="size-5 text-primary" />
-                {t('dashboard.topLanguages') || 'Top languages'}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">Most translated language pairs</p>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {(topLangs?.target_languages || []).slice(0, 5).map((l: any, i: number) => {
-              const max = topLangs.target_languages[0]?.count || 1;
-              const meta = LANG_NAMES[l.language] || { name: l.language.toUpperCase(), flag: '🌐' };
-              const pct = Math.round((l.count / max) * 100);
-              const barColors = ['bg-sun', 'bg-violet', 'bg-mint', 'bg-rose', 'bg-sky'];
-
-              return (
-                <div key={l.language} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="flex items-center gap-2 text-foreground">
-                      <span className="text-base">{meta.flag}</span>
-                      <span>{meta.name}</span>
-                    </span>
-                    <span className="text-muted-foreground">{l.count} requests</span>
-                  </div>
-                  <div className="h-2.5 rounded-full bg-muted overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${pct}%` }}
-                      transition={{ delay: 0.2 + i * 0.08, duration: 0.6 }}
-                      className={cn("h-full rounded-full", barColors[i % barColors.length])}
+              <div
+                className="mt-10 flex h-64 items-end gap-[2px] border-b border-input"
+                role="img"
+                aria-label={`Translations per day over ${DAYS} days. Highest: ${maxDaily} on ${formatDay(dailyData[peak].date)}.`}
+              >
+                {dailyData.map((d, i) => (
+                  <div key={d.date} className="group relative flex h-full flex-1 items-end justify-center">
+                    <span className="absolute inset-0 rounded-t-sm transition-colors group-hover:bg-muted" />
+                    {/* Full-height bar scaled from the baseline so only transform animates */}
+                    <motion.span
+                      initial={{ scaleY: 0 }}
+                      animate={{ scaleY: 1 }}
+                      transition={{ delay: i * 0.012, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                      style={{ height: `${(d.count / maxDaily) * 88}%`, transformOrigin: 'bottom' }}
+                      className="relative w-full max-w-4 rounded-t-[4px] bg-primary"
                     />
+                    {i === peak && d.count > 0 && (
+                      <span className="pointer-events-none absolute top-0 text-xs font-semibold tabular-nums text-foreground group-hover:opacity-0">
+                        {d.count}
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        'pointer-events-none absolute -top-9 z-10 hidden whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-foreground shadow-float group-hover:block',
+                        i < 3 ? 'left-0' : i > DAYS - 4 ? 'right-0' : ''
+                      )}
+                    >
+                      <strong className="tabular-nums">{d.count}</strong> on {formatDay(d.date)}
+                    </span>
                   </div>
-                </div>
-              );
-            })}
+                ))}
+              </div>
+              <div className="mt-2 flex justify-between text-xs tabular-nums text-muted-foreground">
+                <span>{formatDay(dailyData[0].date)}</span>
+                <span>{formatDay(dailyData[Math.floor(DAYS / 2)].date)}</span>
+                <span>{formatDay(dailyData[DAYS - 1].date)}</span>
+              </div>
+
+              <details className="mt-4 text-sm">
+                <summary className="cursor-pointer font-semibold text-muted-foreground hover:text-foreground">View as table</summary>
+                <table className="mt-3 w-full max-w-xs text-left tabular-nums">
+                  <thead className="text-muted-foreground">
+                    <tr>
+                      <th className="py-1 font-medium">Day</th>
+                      <th className="py-1 text-right font-medium">Translations</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dailyData.filter((d) => d.count > 0).map((d) => (
+                      <tr key={d.date}>
+                        <td className="py-0.5">{formatDay(d.date)}</td>
+                        <td className="py-0.5 text-right">{d.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            </section>
+
+            {/* Top languages */}
+            <section className="panel p-5 sm:p-6">
+              <h2 className="text-2xl font-bold tracking-tight text-foreground">{t('dashboard.topLanguages')}</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">Translated into</p>
+
+              <ol className="mt-6 space-y-5">
+                {targets.map((l, i) => (
+                  <li key={l.language} title={`${languageName(l.language)}: ${l.count} translations`}>
+                    <div className="flex items-center gap-2.5 text-base">
+                      <LangGlyph code={l.language} />
+                      <span className="font-semibold text-foreground">{languageName(l.language)}</span>
+                      <span className="ml-auto tabular-nums text-muted-foreground">{l.count}</span>
+                    </div>
+                    <motion.span
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ delay: 0.1 + i * 0.05, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                      style={{ width: `${(l.count / maxLang) * 100}%`, transformOrigin: 'left' }}
+                      className="mt-2 block h-2.5 rounded-r-[4px] bg-frame dark:bg-marigold"
+                    />
+                  </li>
+                ))}
+              </ol>
+            </section>
           </div>
-        </div>
-      </div>
-    </motion.div>
+        </>
+      )}
+    </div>
   );
 }

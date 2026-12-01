@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Command } from 'cmdk';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Languages, Video, History, Cpu,
+  Languages, Video, History, FlaskConical, LayoutDashboard,
   Settings, Moon, Sun, Trash2, ArrowRightLeft, Search
 } from 'lucide-react';
 import { useSettingsStore } from '@/store/useSettingsStore';
@@ -42,7 +42,7 @@ export function CommandPalette() {
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-[100] flex items-start justify-center pt-[18vh] px-4"
         >
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 bg-black/50" onClick={() => setOpen(false)} />
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -50,11 +50,11 @@ export function CommandPalette() {
             transition={{ duration: 0.15 }}
             className="relative w-full max-w-lg"
           >
-            <Command className="rounded-3xl border border-border/70 bg-card/95 backdrop-blur-2xl shadow-2xl overflow-hidden ring-1 ring-primary/20">
+            <Command className="rounded-3xl border border-border/70 bg-popover shadow-float overflow-hidden">
               <div className="flex items-center gap-2.5 px-4 border-b border-border">
                 <Search className="w-4 h-4 text-primary shrink-0" />
                 <Command.Input
-                  placeholder="Type a command or jump to page..."
+                  placeholder="Jump to a page or run an action"
                   className="flex-1 h-13 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
                 />
               </div>
@@ -65,17 +65,18 @@ export function CommandPalette() {
                 <Command.Group heading="Navigation" className="text-xs text-muted-foreground px-2 py-1.5 font-semibold">
                   {[
                     { label: 'Translation Studio', icon: Languages, path: '/translate' },
-                    { label: 'AI Video Captioning', icon: Video, path: '/video' },
-                    { label: 'History & Saved', icon: History, path: '/history' },
-                    { label: 'Model Evaluation Lab', icon: Cpu, path: '/model-lab' },
-                    { label: 'Settings & Preferences', icon: Settings, path: '/settings' },
+                    { label: 'Video Studio', icon: Video, path: '/video' },
+                    { label: 'History', icon: History, path: '/history' },
+                    { label: 'Model Lab', icon: FlaskConical, path: '/model-lab' },
+                    { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
+                    { label: 'Settings', icon: Settings, path: '/settings' },
                   ].map(({ label, icon: Icon, path }) => (
                     <Command.Item
                       key={path}
                       onSelect={() => runAction(() => navigate(path))}
-                      className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground font-medium transition-colors"
                     >
-                      <Icon className="w-4 h-4 text-primary" />
+                      <Icon className="w-4 h-4 text-muted-foreground" />
                       {label}
                     </Command.Item>
                   ))}
@@ -83,24 +84,24 @@ export function CommandPalette() {
                 <Command.Group heading="Quick Actions" className="text-xs text-muted-foreground px-2 py-1.5 font-semibold">
                   <Command.Item
                     onSelect={() => runAction(toggleTheme)}
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground font-medium transition-colors"
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground font-medium transition-colors"
                   >
-                    <Sun className="w-4 h-4 text-primary" />
-                    Toggle Light / Dark Mode
+                    <Sun className="w-4 h-4 text-muted-foreground" />
+                    Switch light / dark mode
                   </Command.Item>
                   <Command.Item
                     onSelect={() => runAction(swap)}
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground font-medium transition-colors"
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground font-medium transition-colors"
                   >
-                    <ArrowRightLeft className="w-4 h-4 text-primary" />
-                    Swap Active Languages
+                    <ArrowRightLeft className="w-4 h-4 text-muted-foreground" />
+                    Swap languages
                   </Command.Item>
                   <Command.Item
                     onSelect={() => runAction(clear)}
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-foreground cursor-pointer data-[selected=true]:bg-rose-soft data-[selected=true]:text-rose font-medium transition-colors"
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm text-foreground cursor-pointer data-[selected=true]:bg-rose-soft data-[selected=true]:text-rose font-medium transition-colors"
                   >
-                    <Trash2 className="w-4 h-4 text-rose-500" />
-                    Clear Active Input
+                    <Trash2 className="w-4 h-4 text-rose" />
+                    Clear input
                   </Command.Item>
                 </Command.Group>
               </Command.List>

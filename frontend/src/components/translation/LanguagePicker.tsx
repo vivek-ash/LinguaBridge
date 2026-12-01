@@ -1,75 +1,10 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, ChevronDown, Sparkles, Check, Globe } from 'lucide-react';
+import { Search, ChevronDown, ScanSearch, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { Language } from '@/types';
-
-// Full language list (built-in 64 languages catalogue)
-const LANGUAGES: Language[] = [
-  { code: 'en', name: 'English', nativeName: 'English', flag: '🇬🇧', rtl: false, nllbCode: 'eng_Latn' },
-  { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', flag: '🇮🇳', rtl: false, nllbCode: 'hin_Deva' },
-  { code: 'pa', name: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ', flag: '🇮🇳', rtl: false, nllbCode: 'pan_Guru' },
-  { code: 'es', name: 'Spanish', nativeName: 'Español', flag: '🇪🇸', rtl: false, nllbCode: 'spa_Latn' },
-  { code: 'fr', name: 'French', nativeName: 'Français', flag: '🇫🇷', rtl: false, nllbCode: 'fra_Latn' },
-  { code: 'de', name: 'German', nativeName: 'Deutsch', flag: '🇩🇪', rtl: false, nllbCode: 'deu_Latn' },
-  { code: 'ta', name: 'Tamil', nativeName: 'தமிழ்', flag: '🇮🇳', rtl: false, nllbCode: 'tam_Taml' },
-  { code: 'te', name: 'Telugu', nativeName: 'తెలుగు', flag: '🇮🇳', rtl: false, nllbCode: 'tel_Telu' },
-  { code: 'bn', name: 'Bengali', nativeName: 'বাংলা', flag: '🇧🇩', rtl: false, nllbCode: 'ben_Beng' },
-  { code: 'mr', name: 'Marathi', nativeName: 'मराठी', flag: '🇮🇳', rtl: false, nllbCode: 'mar_Deva' },
-  { code: 'gu', name: 'Gujarati', nativeName: 'ગુજરાતી', flag: '🇮🇳', rtl: false, nllbCode: 'guj_Gujr' },
-  { code: 'kn', name: 'Kannada', nativeName: 'ಕನ್ನಡ', flag: '🇮🇳', rtl: false, nllbCode: 'kan_Knda' },
-  { code: 'ml', name: 'Malayalam', nativeName: 'മലയാളം', flag: '🇮🇳', rtl: false, nllbCode: 'mal_Mlym' },
-  { code: 'ur', name: 'Urdu', nativeName: 'اردو', flag: '🇵🇰', rtl: true, nllbCode: 'urd_Arab' },
-  { code: 'ar', name: 'Arabic', nativeName: 'العربية', flag: '🇸🇦', rtl: true, nllbCode: 'arb_Arab' },
-  { code: 'zh', name: 'Chinese (Simplified)', nativeName: '简体中文', flag: '🇨🇳', rtl: false, nllbCode: 'zho_Hans' },
-  { code: 'ja', name: 'Japanese', nativeName: '日本語', flag: '🇯🇵', rtl: false, nllbCode: 'jpn_Jpan' },
-  { code: 'ko', name: 'Korean', nativeName: '한국어', flag: '🇰🇷', rtl: false, nllbCode: 'kor_Hang' },
-  { code: 'ru', name: 'Russian', nativeName: 'Русский', flag: '🇷🇺', rtl: false, nllbCode: 'rus_Cyrl' },
-  { code: 'pt', name: 'Portuguese', nativeName: 'Português', flag: '🇵🇹', rtl: false, nllbCode: 'por_Latn' },
-  { code: 'it', name: 'Italian', nativeName: 'Italiano', flag: '🇮🇹', rtl: false, nllbCode: 'ita_Latn' },
-  { code: 'tr', name: 'Turkish', nativeName: 'Türkçe', flag: '🇹🇷', rtl: false, nllbCode: 'tur_Latn' },
-  { code: 'ne', name: 'Nepali', nativeName: 'नेपाली', flag: '🇳🇵', rtl: false, nllbCode: 'npi_Deva' },
-  { code: 'or', name: 'Odia', nativeName: 'ଓଡ଼ିଆ', flag: '🇮🇳', rtl: false, nllbCode: 'ory_Orya' },
-  { code: 'si', name: 'Sinhala', nativeName: 'සිංහල', flag: '🇱🇰', rtl: false, nllbCode: 'sin_Sinh' },
-  { code: 'th', name: 'Thai', nativeName: 'ไทย', flag: '🇹🇭', rtl: false, nllbCode: 'tha_Thai' },
-  { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt', flag: '🇻🇳', rtl: false, nllbCode: 'vie_Latn' },
-  { code: 'id', name: 'Indonesian', nativeName: 'Bahasa Indonesia', flag: '🇮🇩', rtl: false, nllbCode: 'ind_Latn' },
-  { code: 'ms', name: 'Malay', nativeName: 'Bahasa Melayu', flag: '🇲🇾', rtl: false, nllbCode: 'zsm_Latn' },
-  { code: 'pl', name: 'Polish', nativeName: 'Polski', flag: '🇵🇱', rtl: false, nllbCode: 'pol_Latn' },
-  { code: 'nl', name: 'Dutch', nativeName: 'Nederlands', flag: '🇳🇱', rtl: false, nllbCode: 'nld_Latn' },
-  { code: 'sv', name: 'Swedish', nativeName: 'Svenska', flag: '🇸🇪', rtl: false, nllbCode: 'swe_Latn' },
-  { code: 'no', name: 'Norwegian', nativeName: 'Norsk', flag: '🇳🇴', rtl: false, nllbCode: 'nob_Latn' },
-  { code: 'da', name: 'Danish', nativeName: 'Dansk', flag: '🇩🇰', rtl: false, nllbCode: 'dan_Latn' },
-  { code: 'fi', name: 'Finnish', nativeName: 'Suomi', flag: '🇫🇮', rtl: false, nllbCode: 'fin_Latn' },
-  { code: 'cs', name: 'Czech', nativeName: 'Čeština', flag: '🇨🇿', rtl: false, nllbCode: 'ces_Latn' },
-  { code: 'ro', name: 'Romanian', nativeName: 'Română', flag: '🇷🇴', rtl: false, nllbCode: 'ron_Latn' },
-  { code: 'hu', name: 'Hungarian', nativeName: 'Magyar', flag: '🇭🇺', rtl: false, nllbCode: 'hun_Latn' },
-  { code: 'el', name: 'Greek', nativeName: 'Ελληνικά', flag: '🇬🇷', rtl: false, nllbCode: 'ell_Grek' },
-  { code: 'he', name: 'Hebrew', nativeName: 'עברית', flag: '🇮🇱', rtl: true, nllbCode: 'heb_Hebr' },
-  { code: 'fa', name: 'Persian', nativeName: 'فارسی', flag: '🇮🇷', rtl: true, nllbCode: 'pes_Arab' },
-  { code: 'uk', name: 'Ukrainian', nativeName: 'Українська', flag: '🇺🇦', rtl: false, nllbCode: 'ukr_Cyrl' },
-  { code: 'sw', name: 'Swahili', nativeName: 'Kiswahili', flag: '🇰🇪', rtl: false, nllbCode: 'swh_Latn' },
-  { code: 'am', name: 'Amharic', nativeName: 'አማርኛ', flag: '🇪🇹', rtl: false, nllbCode: 'amh_Ethi' },
-  { code: 'yo', name: 'Yoruba', nativeName: 'Yorùbá', flag: '🇳🇬', rtl: false, nllbCode: 'yor_Latn' },
-  { code: 'ig', name: 'Igbo', nativeName: 'Igbo', flag: '🇳🇬', rtl: false, nllbCode: 'ibo_Latn' },
-  { code: 'ha', name: 'Hausa', nativeName: 'Hausa', flag: '🇳🇬', rtl: false, nllbCode: 'hau_Latn' },
-  { code: 'zu', name: 'Zulu', nativeName: 'isiZulu', flag: '🇿🇦', rtl: false, nllbCode: 'zul_Latn' },
-  { code: 'af', name: 'Afrikaans', nativeName: 'Afrikaans', flag: '🇿🇦', rtl: false, nllbCode: 'afr_Latn' },
-  { code: 'bg', name: 'Bulgarian', nativeName: 'Български', flag: '🇧🇬', rtl: false, nllbCode: 'bul_Cyrl' },
-  { code: 'ca', name: 'Catalan', nativeName: 'Català', flag: '🇪🇸', rtl: false, nllbCode: 'cat_Latn' },
-  { code: 'hr', name: 'Croatian', nativeName: 'Hrvatski', flag: '🇭🇷', rtl: false, nllbCode: 'hrv_Latn' },
-  { code: 'sk', name: 'Slovak', nativeName: 'Slovenčina', flag: '🇸🇰', rtl: false, nllbCode: 'slk_Latn' },
-  { code: 'sl', name: 'Slovenian', nativeName: 'Slovenščina', flag: '🇸🇮', rtl: false, nllbCode: 'slv_Latn' },
-  { code: 'sr', name: 'Serbian', nativeName: 'Српски', flag: '🇷🇸', rtl: false, nllbCode: 'srp_Cyrl' },
-  { code: 'lt', name: 'Lithuanian', nativeName: 'Lietuvių', flag: '🇱🇹', rtl: false, nllbCode: 'lit_Latn' },
-  { code: 'lv', name: 'Latvian', nativeName: 'Latviešu', flag: '🇱🇻', rtl: false, nllbCode: 'lvs_Latn' },
-  { code: 'et', name: 'Estonian', nativeName: 'Eesti', flag: '🇪🇪', rtl: false, nllbCode: 'est_Latn' },
-  { code: 'ka', name: 'Georgian', nativeName: 'ქართული', flag: '🇬🇪', rtl: false, nllbCode: 'kat_Geor' },
-  { code: 'my', name: 'Myanmar', nativeName: 'မြန်မာ', flag: '🇲🇲', rtl: false, nllbCode: 'mya_Mymr' },
-  { code: 'km', name: 'Khmer', nativeName: 'ខ្មែរ', flag: '🇰🇭', rtl: false, nllbCode: 'khm_Khmr' },
-  { code: 'lo', name: 'Lao', nativeName: 'ລາວ', flag: '🇱🇦', rtl: false, nllbCode: 'lao_Laoo' },
-];
+import { LANGUAGES } from '@/lib/languages';
+import { LangGlyph } from '@/components/common/ui';
 
 const INDIAN_CODES = new Set(['hi', 'pa', 'ta', 'te', 'bn', 'mr', 'gu', 'kn', 'ml', 'ur', 'or', 'ne']);
 const POPULAR_CODES = new Set(['en', 'hi', 'pa', 'es', 'fr', 'de', 'zh', 'ja', 'ar', 'ru', 'pt']);
@@ -178,31 +113,32 @@ export default function LanguagePicker({
           setOpen((prev) => !prev);
         }}
         className={cn(
-          'group flex items-center justify-between gap-2.5 px-4 py-2 rounded-full text-sm font-semibold transition-all cursor-pointer select-none border shadow-soft',
-          'bg-card hover:bg-accent border-border/70 text-foreground hover:border-primary/50',
-          open && 'ring-2 ring-primary/40 border-primary bg-card shadow-glow'
+          'group flex items-center justify-between gap-2.5 h-11 max-w-full px-4 rounded-full text-sm font-semibold transition-all cursor-pointer select-none border',
+          'bg-card border-input text-foreground hover:border-foreground/40',
+          open && 'ring-2 ring-primary/40 border-primary bg-card shadow-xs'
         )}
-        aria-label="Select language"
+        aria-haspopup="listbox"
+        aria-expanded={open}
       >
         <div className="flex items-center gap-2 truncate">
           {value === 'auto' ? (
-            <div className="flex items-center gap-1.5 text-teal-600 dark:text-teal-400">
-              <Sparkles className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            <div className="flex items-center gap-1.5 text-primary">
+              <ScanSearch className="w-4 h-4 text-primary" />
               {detectedObj ? (
-                <span className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                  <span className="text-base">{detectedObj.flag}</span>
+                <span className="font-semibold text-foreground flex items-center gap-1.5">
+                  <LangGlyph code={detectedObj.code} />
                   <span>{detectedObj.name}</span>
                 </span>
               ) : (
-                <span className="font-medium text-slate-700 dark:text-slate-200">Auto Detect</span>
+                <span className="font-medium text-foreground">Auto Detect</span>
               )}
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <span className="text-base leading-none">{selected?.flag || '🌐'}</span>
-              <span className="font-semibold text-slate-900 dark:text-slate-100">{selected?.name || value}</span>
+              <LangGlyph code={value} />
+              <span className="font-semibold text-foreground">{selected?.name || value}</span>
               {selected?.nativeName && selected.nativeName !== selected.name && (
-                <span className="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline font-normal">
+                <span className="text-xs text-muted-foreground hidden sm:inline font-normal">
                   ({selected.nativeName})
                 </span>
               )}
@@ -212,11 +148,11 @@ export default function LanguagePicker({
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {confidence !== null && confidence !== undefined && value === 'auto' && detectedLang && (
-            <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-mono font-bold border border-emerald-200 dark:border-emerald-800/60">
+            <span className="px-1.5 py-0.5 rounded-md bg-mint-soft text-mint text-[10px] tabular-nums font-bold border border-mint/30">
               {Math.round(confidence * 100)}%
             </span>
           )}
-          <ChevronDown className={cn('w-4 h-4 text-slate-400 transition-transform duration-200', open && 'rotate-180 text-teal-600 dark:text-teal-400')} />
+          <ChevronDown className={cn('w-4 h-4 text-muted-foreground transition-transform duration-200', open && 'rotate-180 text-primary')} />
         </div>
       </button>
 
@@ -237,7 +173,7 @@ export default function LanguagePicker({
                 width: `${coords.width}px`,
                 zIndex: 9999999,
               }}
-              className="rounded-3xl border border-border/70 bg-card shadow-2xl overflow-hidden ring-1 ring-primary/20 flex flex-col backdrop-blur-2xl"
+              className="rounded-3xl border border-border/70 bg-card shadow-float overflow-hidden flex flex-col"
             >
               {/* Search Header */}
               <div className="p-3 border-b border-border bg-card space-y-2.5">
@@ -268,7 +204,7 @@ export default function LanguagePicker({
                     className={cn(
                       'px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer',
                       filterCategory === 'all'
-                        ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                        ? 'bg-gradient-primary text-primary-foreground shadow-xs'
                         : 'text-muted-foreground hover:bg-muted'
                     )}
                   >
@@ -280,11 +216,11 @@ export default function LanguagePicker({
                     className={cn(
                       'px-3 py-1 rounded-full text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer',
                       filterCategory === 'indian'
-                        ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                        ? 'bg-gradient-primary text-primary-foreground shadow-xs'
                         : 'text-muted-foreground hover:bg-muted'
                     )}
                   >
-                    <span>🇮🇳</span> Indian (12)
+                    Indian
                   </button>
                   <button
                     type="button"
@@ -292,7 +228,7 @@ export default function LanguagePicker({
                     className={cn(
                       'px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer',
                       filterCategory === 'popular'
-                        ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                        ? 'bg-gradient-primary text-primary-foreground shadow-xs'
                         : 'text-muted-foreground hover:bg-muted'
                     )}
                   >
@@ -314,20 +250,20 @@ export default function LanguagePicker({
                     className={cn(
                       'w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all text-left cursor-pointer mb-1',
                       value === 'auto'
-                        ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-800'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-accent text-primary font-semibold border border-primary/30'
+                        : 'text-foreground hover:bg-muted'
                     )}
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="w-6 h-6 rounded-lg bg-teal-100 dark:bg-teal-950/60 flex items-center justify-center">
-                        <Sparkles className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                      <div className="w-6 h-6 rounded-lg bg-accent flex items-center justify-center">
+                        <ScanSearch className="w-3.5 h-3.5 text-primary" />
                       </div>
                       <div>
-                        <div className="font-medium text-slate-900 dark:text-slate-100">Auto Detect</div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">FastText AI identification</div>
+                        <div className="font-medium text-foreground">Auto Detect</div>
+                        <div className="text-[11px] text-muted-foreground">Identified from what you type</div>
                       </div>
                     </div>
-                    {value === 'auto' && <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" />}
+                    {value === 'auto' && <Check className="w-4 h-4 text-primary" />}
                   </button>
                 )}
 
@@ -345,17 +281,17 @@ export default function LanguagePicker({
                       className={cn(
                         'w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all text-left cursor-pointer group',
                         isSelected
-                          ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-medium border border-teal-200 dark:border-teal-800 shadow-xs'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-accent text-primary font-medium border border-primary/30 shadow-xs'
+                          : 'text-foreground hover:bg-muted hover:text-foreground'
                       )}
                     >
                       <div className="flex items-center gap-2.5 truncate">
-                        <span className="text-base leading-none flex-shrink-0">{lang.flag}</span>
+                        <LangGlyph code={lang.code} className="size-7" />
                         <div className="truncate">
-                          <span className="font-medium text-slate-900 dark:text-slate-100 group-hover:text-slate-900 dark:group-hover:text-white mr-2">
+                          <span className="font-medium text-foreground group-hover:text-foreground mr-2">
                             {lang.name}
                           </span>
-                          <span className="text-slate-500 dark:text-slate-400 text-xs font-normal">
+                          <span className="text-muted-foreground text-xs font-normal">
                             {lang.nativeName}
                           </span>
                         </div>
@@ -363,11 +299,11 @@ export default function LanguagePicker({
 
                       <div className="flex items-center gap-2 flex-shrink-0">
                         {lang.rtl && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 font-mono font-medium border border-amber-200 dark:border-amber-800">
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-sun-soft text-sun tabular-nums font-medium border border-sun/30">
                             RTL
                           </span>
                         )}
-                        {isSelected && <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" />}
+                        {isSelected && <Check className="w-4 h-4 text-primary" />}
                       </div>
                     </button>
                   );
@@ -375,8 +311,8 @@ export default function LanguagePicker({
 
                 {filtered.length === 0 && (
                   <div className="px-4 py-8 text-center">
-                    <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">No languages matched</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Try another search keyword</p>
+                    <p className="text-sm text-foreground font-medium">No languages matched</p>
+                    <p className="text-xs text-muted-foreground mt-1">Try another search keyword</p>
                   </div>
                 )}
               </div>

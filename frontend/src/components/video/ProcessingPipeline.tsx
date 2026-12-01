@@ -29,7 +29,7 @@ export default function ProcessingPipeline({
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="animate-rise rounded-3xl bg-card p-6 shadow-soft border border-border/70"
+      className="rounded-3xl bg-card p-6 border border-border"
     >
       {/* Progress bar */}
       <div className="h-2 rounded-full bg-muted overflow-hidden mb-6">
@@ -43,7 +43,7 @@ export default function ProcessingPipeline({
               ? 'bg-rose'
               : isComplete
                 ? 'bg-mint'
-                : 'bg-gradient-primary shadow-glow'
+                : 'bg-primary'
           )}
         />
       </div>
@@ -61,9 +61,9 @@ export default function ProcessingPipeline({
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: idx * 0.05 }}
               className={cn(
-                'flex items-center gap-3 px-4 py-3 rounded-2xl transition-all',
+                'flex items-center gap-3 px-4 py-3 rounded-xl transition-colors',
                 isActive
-                  ? 'bg-accent font-semibold text-accent-foreground shadow-2xs'
+                  ? 'bg-accent font-semibold text-accent-foreground'
                   : isDone
                     ? 'text-mint font-medium'
                     : 'text-muted-foreground'
@@ -86,7 +86,7 @@ export default function ProcessingPipeline({
                 {stage.label}
               </span>
               {isActive && !isError && (
-                <span className="ml-auto text-xs text-primary font-bold bg-sun-soft px-2.5 py-0.5 rounded-full border border-primary/20">
+                <span className="ml-auto text-xs text-primary font-bold tabular-nums">
                   {Math.round(progress)}%
                 </span>
               )}
@@ -99,9 +99,9 @@ export default function ProcessingPipeline({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="mt-4 px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/20"
+          className="mt-4 px-4 py-3 rounded-lg bg-rose/10 border border-rose/30"
         >
-          <p className="text-sm text-red-300">{error}</p>
+          <p className="text-sm text-rose">{error}</p>
         </motion.div>
       )}
     </motion.div>

@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 
 interface EmptyStateProps {
@@ -10,43 +9,42 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="animate-rise flex flex-col items-center justify-center py-16 px-4 text-center rounded-3xl bg-card shadow-soft border border-border/70 my-4"
-    >
-      <div className="grid size-20 place-items-center rounded-3xl bg-sun-soft text-primary animate-float mb-4 shadow-glow">
-        <Icon className="size-9" />
-      </div>
-      <h3 className="text-xl font-bold text-foreground mb-1">{title}</h3>
-      <p className="text-sm text-muted-foreground max-w-sm mb-5 leading-relaxed">{description}</p>
+    <div className="animate-rise flex flex-col items-center justify-center rounded-3xl border border-dashed border-input px-6 py-16 text-center">
+      <Icon className="mb-4 size-8 text-muted-foreground" strokeWidth={1.75} />
+      <h3 className="text-lg font-bold text-foreground">{title}</h3>
+      <p className="mt-1.5 max-w-[46ch] text-sm leading-relaxed text-muted-foreground">{description}</p>
       {action && (
         <button
           onClick={action.onClick}
-          className="px-6 py-2.5 rounded-full bg-gradient-primary hover:shadow-glow text-primary-foreground text-sm font-bold shadow-soft transition-all cursor-pointer active:scale-95"
+          className="mt-5 cursor-pointer rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
         >
           {action.label}
         </button>
       )}
-    </motion.div>
+    </div>
   );
 }
 
 export function LoadingState({ text = 'Loading...' }: { text?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16">
-      <div className="size-10 rounded-full border-2 border-primary/30 border-t-primary animate-spin mb-4" />
-      <p className="text-sm text-muted-foreground font-semibold">{text}</p>
+    <div role="status" aria-label={text} className="space-y-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-24 animate-pulse rounded-3xl bg-muted" />
+        ))}
+      </div>
+      <div className="h-64 animate-pulse rounded-3xl bg-muted" />
     </div>
   );
 }
 
+/** Placeholder rows shaped like history entries. */
 export function SkeletonCard() {
   return (
-    <div className="rounded-3xl bg-card p-5 space-y-3 shadow-soft border border-border/70">
-      <div className="skeleton h-4 w-3/4 rounded-lg bg-muted animate-pulse" />
-      <div className="skeleton h-3 w-full rounded-lg bg-muted animate-pulse" />
-      <div className="skeleton h-3 w-2/3 rounded-lg bg-muted animate-pulse" />
+    <div className="space-y-3 panel p-5">
+      <div className="h-4 w-1/4 animate-pulse rounded-full bg-muted" />
+      <div className="h-5 w-full animate-pulse rounded-full bg-muted" />
+      <div className="h-5 w-2/3 animate-pulse rounded-full bg-muted" />
     </div>
   );
 }

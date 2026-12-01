@@ -2,92 +2,160 @@
 @source "../src";
 @import "tw-animate-css";
 
+/* Self-hosted so the offline app never depends on a font CDN. */
+@import "@fontsource-variable/anek-latin";
+@import "@fontsource-variable/anek-gurmukhi";
+@import "@fontsource-variable/anek-devanagari";
+@import "@fontsource-variable/anek-tamil";
+
 @custom-variant dark (&:where(.dark, .dark *));
+/* Room for the landing page's pinned scenes. Mirrors STAGE in lib/gsap.ts. */
+@custom-variant stage (@media (min-width: 1024px) and (min-height: 640px));
 
 /*
- * LinguaBridge Design System Tokens (OKLCH Warm Palette)
+ * LinguaBridge design tokens
+ *
+ * Colour: taken from phulkari embroidery. Rani pink (--primary) is the one
+ *         accent for actions and what the user says. Marigold always carries the
+ *         translation. The frame (navigation, ink,
+ *         neutrals, dark surfaces) is a deep wine that follows the accent. mint / sun / sky / rose /
+ *         violet are status hues only.
+ * Shape:  panels 20px (rounded-3xl), nested blocks 14px (rounded-xl/2xl),
+ *         inputs 12px (rounded-lg), buttons and chips are full pills.
+ * Type:   Anek, one family drawn across Latin, Gurmukhi, Devanagari and Tamil.
+ * Depth:  app panels sit on --canvas without borders; shadows are for floats.
+ * Layers: 20 header, 30 sidebar, 50 mobile nav and dialogs, 100 command palette.
  */
 :root {
-  --radius: 1.25rem;
-  --background: oklch(0.985 0.008 75);
-  --foreground: oklch(0.24 0.04 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.04 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.04 265);
-  --primary: oklch(0.68 0.19 32);
-  --primary-glow: oklch(0.76 0.16 50);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.96 0.02 60);
-  --secondary-foreground: oklch(0.3 0.05 40);
-  --muted: oklch(0.965 0.01 75);
-  --muted-foreground: oklch(0.52 0.03 265);
-  --accent: oklch(0.95 0.04 35);
-  --accent-foreground: oklch(0.55 0.18 32);
-  --destructive: oklch(0.6 0.22 25);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.93 0.012 70);
-  --input: oklch(0.93 0.012 70);
-  --ring: oklch(0.68 0.19 32);
-  --sun: oklch(0.86 0.15 85);
+  --background: oklch(0.99 0.003 var(--frame-hue));
+  --foreground: oklch(0.24 0.045 var(--frame-hue));
+  --card: oklch(0.999 0.001 var(--frame-hue));
+  --card-foreground: oklch(0.25 0.055 var(--frame-hue));
+  --popover: oklch(0.999 0.001 var(--frame-hue));
+  --popover-foreground: oklch(0.25 0.055 var(--frame-hue));
+  --primary-hue: 358;
+  /* Navigation, ink, neutrals and night surfaces. Each accent sets its own. */
+  --frame-hue: 350;
+  --primary: oklch(0.55 0.225 var(--primary-hue));
+  /* Large solid surfaces. Same in both themes, always with light text. */
+  --primary-surface: oklch(0.56 0.225 var(--primary-hue));
+  --primary-bright: oklch(0.6 0.24 358);
+  --primary-foreground: oklch(0.99 0.008 350);
+  --secondary: oklch(0.95 0.014 var(--frame-hue));
+  --secondary-foreground: oklch(0.3 0.05 var(--frame-hue));
+  --muted: oklch(0.957 0.01 var(--frame-hue));
+  --muted-foreground: oklch(0.47 0.035 var(--frame-hue));
+  --accent: oklch(0.95 0.034 var(--primary-hue));
+  --accent-foreground: oklch(0.44 0.18 var(--primary-hue));
+  --destructive: oklch(0.53 0.2 28);
+  --destructive-foreground: oklch(0.99 0.005 30);
+  --border: oklch(0.9 0.014 var(--frame-hue));
+  --input: oklch(0.78 0.024 var(--frame-hue));
+  --ring: var(--primary);
+  --sun: oklch(0.5 0.11 75);
   --sun-soft: oklch(0.96 0.05 85);
-  --mint: oklch(0.72 0.14 160);
-  --mint-soft: oklch(0.95 0.04 160);
-  --sky: oklch(0.65 0.14 245);
+  --mint: oklch(0.47 0.1 160);
+  --mint-soft: oklch(0.945 0.04 160);
+  --sky: oklch(0.5 0.12 245);
   --sky-soft: oklch(0.95 0.03 245);
-  --rose: oklch(0.62 0.18 15);
-  --rose-soft: oklch(0.95 0.035 15);
+  --rose: oklch(0.52 0.19 18);
+  --rose-soft: oklch(0.955 0.03 15);
   --violet: oklch(0.5 0.16 285);
   --violet-soft: oklch(0.95 0.03 285);
-  --gradient-primary: linear-gradient(120deg, var(--primary-glow), var(--primary));
-  --shadow-soft: 0 10px 30px -12px oklch(0.4 0.05 50 / 0.18);
-  --shadow-glow: 0 12px 30px -10px color-mix(in oklab, var(--primary) 55%, transparent);
+  --shadow-soft: 0 1px 2px oklch(0.3 0.06 var(--frame-hue) / 0.07);
+  --shadow-float: 0 18px 40px -18px oklch(0.3 0.07 var(--frame-hue) / 0.3);
+  --primary-surface-foreground: oklch(0.99 0.008 350);
+  --marigold: oklch(0.83 0.168 78);
+  --marigold-foreground: oklch(0.25 0.055 var(--frame-hue));
+  --marigold-soft: oklch(0.955 0.05 85);
+  --marigold-strong: oklch(0.46 0.1 70);
+  --frame: oklch(0.35 0.105 var(--frame-hue));
+  --rail: oklch(0.275 0.082 var(--frame-hue));
+  --canvas: oklch(0.962 0.008 var(--frame-hue));
+  --frame-foreground: oklch(0.97 0.016 var(--frame-hue));
 }
 
 .dark {
-  --background: oklch(0.14 0.02 265);
-  --foreground: oklch(0.98 0.01 75);
-  --card: oklch(0.18 0.025 265);
-  --card-foreground: oklch(0.98 0.01 75);
-  --popover: oklch(0.18 0.025 265);
-  --popover-foreground: oklch(0.98 0.01 75);
-  --primary: oklch(0.72 0.19 35);
-  --primary-glow: oklch(0.80 0.16 52);
-  --primary-foreground: oklch(0.14 0.02 265);
-  --secondary: oklch(0.22 0.03 60);
-  --secondary-foreground: oklch(0.95 0.02 60);
-  --muted: oklch(0.22 0.02 265);
-  --muted-foreground: oklch(0.70 0.03 265);
-  --accent: oklch(0.25 0.04 35);
-  --accent-foreground: oklch(0.85 0.14 40);
-  --destructive: oklch(0.65 0.22 25);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.26 0.02 265);
-  --input: oklch(0.26 0.02 265);
-  --ring: oklch(0.72 0.19 35);
-  --sun: oklch(0.82 0.14 85);
-  --sun-soft: oklch(0.25 0.04 85);
-  --mint: oklch(0.68 0.14 160);
-  --mint-soft: oklch(0.24 0.04 160);
-  --sky: oklch(0.65 0.14 245);
-  --sky-soft: oklch(0.24 0.04 245);
-  --rose: oklch(0.65 0.17 15);
-  --rose-soft: oklch(0.25 0.04 15);
-  --violet: oklch(0.65 0.16 285);
-  --violet-soft: oklch(0.25 0.04 285);
-  --gradient-primary: linear-gradient(120deg, var(--primary-glow), var(--primary));
-  --shadow-soft: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
-  --shadow-glow: 0 12px 30px -10px oklch(0.72 0.19 35 / 0.35);
+  --background: oklch(0.175 0.012 var(--frame-hue));
+  --foreground: oklch(0.96 0.01 350);
+  --card: oklch(0.222 0.016 var(--frame-hue));
+  --card-foreground: oklch(0.96 0.01 350);
+  --popover: oklch(0.25 0.018 var(--frame-hue));
+  --popover-foreground: oklch(0.96 0.01 350);
+  --primary: oklch(0.74 0.17 var(--primary-hue));
+  --primary-surface: oklch(0.56 0.225 var(--primary-hue));
+  --primary-bright: oklch(0.65 0.235 358);
+  --primary-foreground: oklch(0.2 0.05 var(--primary-hue));
+  --secondary: oklch(0.28 0.018 var(--frame-hue));
+  --secondary-foreground: oklch(0.96 0.01 350);
+  --muted: oklch(0.272 0.016 var(--frame-hue));
+  --muted-foreground: oklch(0.76 0.018 var(--frame-hue));
+  --accent: oklch(0.32 0.085 var(--primary-hue));
+  --accent-foreground: oklch(0.88 0.08 var(--primary-hue));
+  --destructive: oklch(0.7 0.17 28);
+  --destructive-foreground: oklch(0.18 0.03 28);
+  --border: oklch(0.33 0.018 var(--frame-hue));
+  --input: oklch(0.46 0.022 var(--frame-hue));
+  --sun: oklch(0.84 0.12 85);
+  --sun-soft: oklch(0.29 0.045 80);
+  --mint: oklch(0.79 0.12 160);
+  --mint-soft: oklch(0.28 0.04 165);
+  --sky: oklch(0.78 0.11 240);
+  --sky-soft: oklch(0.28 0.04 245);
+  --rose: oklch(0.78 0.12 15);
+  --rose-soft: oklch(0.29 0.05 15);
+  --violet: oklch(0.78 0.11 290);
+  --violet-soft: oklch(0.28 0.05 285);
+  --shadow-soft: 0 1px 2px oklch(0.1 0.03 var(--frame-hue) / 0.4);
+  --shadow-float: 0 18px 40px -16px oklch(0.08 0.03 var(--frame-hue) / 0.75);
+  --marigold: oklch(0.8 0.16 76);
+  --marigold-foreground: oklch(0.24 0.055 var(--frame-hue));
+  --marigold-soft: oklch(0.3 0.035 var(--frame-hue));
+  --marigold-strong: oklch(0.86 0.12 82);
+  --frame: oklch(0.37 0.11 var(--frame-hue));
+  --rail: oklch(0.225 0.04 var(--frame-hue));
+  --canvas: oklch(0.175 0.012 var(--frame-hue));
+  --frame-foreground: oklch(0.97 0.02 var(--frame-hue));
+}
+
+/* User-selectable accents (Settings > Appearance). 'teal' is the legacy id of
+   the default rani pink, kept so saved preferences stay valid. */
+[data-accent="indigo"]  { --primary-hue: 270; --frame-hue: 272; --primary: oklch(0.53 0.19 270); }
+[data-accent="emerald"] { --primary-hue: 158; --frame-hue: 165; --primary: oklch(0.5 0.115 158); --primary-surface: oklch(0.5 0.115 158); }
+[data-accent="violet"]  { --primary-hue: 300; --frame-hue: 305; --primary: oklch(0.53 0.19 300); }
+[data-accent="amber"]   { --primary-hue: 65; --frame-hue: 48;  --primary: oklch(0.54 0.12 62); }
+[data-accent="cyan"]    { --primary-hue: 220; --frame-hue: 228; --primary: oklch(0.52 0.105 222); --primary-surface: oklch(0.51 0.105 222); }
+.dark[data-accent="indigo"],
+.dark[data-accent="violet"] { --primary: oklch(0.76 0.12 var(--primary-hue)); }
+.dark[data-accent="emerald"],
+.dark[data-accent="amber"],
+.dark[data-accent="cyan"] { --primary: oklch(0.78 0.125 var(--primary-hue)); }
+
+[data-contrast="high"] .panel {
+  outline: 1px solid var(--border);
+}
+[data-contrast="high"] {
+  --border: oklch(0.62 0.02 265);
+  --input: oklch(0.5 0.02 265);
+  --muted-foreground: oklch(0.36 0.03 265);
+}
+.dark[data-contrast="high"] {
+  --border: oklch(0.58 0.02 265);
+  --input: oklch(0.68 0.02 265);
+  --muted-foreground: oklch(0.86 0.012 265);
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 4px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 14px);
-  --radius-4xl: calc(var(--radius) + 18px);
+  /* Anek is drawn a little small for its size, so the lowest steps go up. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 14px;
+  --radius-3xl: 20px;
+  --radius-4xl: 28px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -96,8 +164,18 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-bright: var(--primary-bright);
+  --color-primary-surface: var(--primary-surface);
+  --color-primary-surface-foreground: var(--primary-surface-foreground);
+  --color-marigold: var(--marigold);
+  --color-marigold-foreground: var(--marigold-foreground);
+  --color-marigold-soft: var(--marigold-soft);
+  --color-marigold-strong: var(--marigold-strong);
+  --color-frame: var(--frame);
+  --color-rail: var(--rail);
+  --color-canvas: var(--canvas);
+  --color-frame-foreground: var(--frame-foreground);
   --color-primary-foreground: var(--primary-foreground);
-  --color-primary-glow: var(--primary-glow);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -121,68 +199,41 @@
   --color-violet: var(--violet);
   --color-violet-soft: var(--violet-soft);
 
-  /* Map teal to the warm coral primary palette so all existing buttons & badges adapt seamlessly */
-  --color-teal-50: var(--accent);
-  --color-teal-100: var(--sun-soft);
-  --color-teal-200: var(--accent-foreground);
-  --color-teal-300: var(--primary-glow);
-  --color-teal-400: var(--primary-glow);
-  --color-teal-500: var(--primary);
-  --color-teal-600: var(--primary);
-  --color-teal-700: var(--primary);
-  --color-teal-800: var(--accent-foreground);
-  --color-teal-900: var(--foreground);
-  --color-teal-950: var(--background);
-
   --shadow-soft: var(--shadow-soft);
-  --shadow-glow: var(--shadow-glow);
+  --shadow-float: var(--shadow-float);
 
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Gurmukhi", system-ui, -apple-system, sans-serif;
+  --font-sans: "Anek Latin Variable", "Anek Gurmukhi Variable", "Anek Devanagari Variable", "Anek Tamil Variable", "Nirmala UI", system-ui, -apple-system, sans-serif;
 
-  --animate-float: float 9s ease-in-out infinite;
-  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-rise: rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
 }
 
-@keyframes float {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(16px, -20px) scale(1.05);
-  }
-}
-
 @keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes pulse-ring {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 45%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 28px transparent;
-  }
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 40%, transparent); }
+  100% { box-shadow: 0 0 0 24px transparent; }
 }
 
+/* App surface: separated from the canvas by tone, not by an outline. */
+@utility panel {
+  background-color: var(--card);
+  border-radius: 20px;
+}
+
+/* The translation always sits on marigold. Where a whole list would be
+   too much, --marigold-soft stands in (at night, a lifted frame tone). */
+@utility reply {
+  background-color: var(--marigold);
+  color: var(--marigold-foreground);
+}
+
+/* Primary action fill. Name kept so existing call sites keep working. */
 @utility bg-gradient-primary {
-  background-image: var(--gradient-primary);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+  background-color: var(--primary);
 }
 
 @layer base {
@@ -191,95 +242,94 @@
     box-sizing: border-box;
   }
 
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: var(--color-background);
     color: var(--color-foreground);
     margin: 0;
     padding: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  textarea:focus-visible,
+  input:not([type="range"], [type="checkbox"], [type="color"]):focus-visible {
+    outline: none;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 25%, transparent);
   }
 }
 
-/* ─── Warm Cards & Glassmorphism ────────────────────────────────────────── */
+/* ─── Panels and fields ─────────────────────────────────────────────────── */
 .glass,
 .glass-card,
 .app-card {
   background-color: var(--color-card);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-3xl, 1.5rem);
-  box-shadow: var(--shadow-soft);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+  border-radius: 20px;
 }
 
-.glass-card-hover:hover,
-.app-card-hover:hover {
-  border-color: var(--color-primary);
-  box-shadow: var(--shadow-glow);
-  transform: translateY(-2px);
-}
-
-/* ─── Inputs & Textareas ────────────────────────────────────────────────── */
 .app-input,
 .glass-input {
   background-color: var(--color-card);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-input);
   color: var(--color-foreground);
-  border-radius: var(--radius-xl, 1rem);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  border-radius: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .app-input:focus,
 .glass-input:focus,
 .app-input:focus-within,
 .glass-input:focus-within {
-  background-color: var(--color-card);
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 20%, transparent);
   outline: none;
 }
 
-/* ─── Typography & Gradient Headers ────────────────────────────────────── */
-.gradient-text {
-  background: var(--gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* ─── Speaking equalizer: scaleY keeps the bars on the compositor ───────── */
+@keyframes soundwave {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
 }
 
-.brand-title {
-  font-family: var(--font-sans);
-  letter-spacing: -0.025em;
+.soundwave-bar-1,
+.soundwave-bar-2,
+.soundwave-bar-3,
+.soundwave-bar-4 {
+  height: 14px;
+  transform-origin: center;
+  animation: soundwave 0.8s ease-in-out infinite;
 }
-
-/* ─── Real-Time Speaking Equalizer Soundwave Animations ──────────────── */
-@keyframes soundwave-1 {
-  0%, 100% { height: 4px; }
-  50% { height: 16px; }
-}
-@keyframes soundwave-2 {
-  0%, 100% { height: 8px; }
-  50% { height: 22px; }
-}
-@keyframes soundwave-3 {
-  0%, 100% { height: 3px; }
-  50% { height: 18px; }
-}
-@keyframes soundwave-4 {
-  0%, 100% { height: 6px; }
-  50% { height: 24px; }
-}
-
-.soundwave-bar-1 { animation: soundwave-1 0.7s ease-in-out infinite; }
-.soundwave-bar-2 { animation: soundwave-2 0.85s ease-in-out infinite 0.15s; }
-.soundwave-bar-3 { animation: soundwave-3 0.65s ease-in-out infinite 0.25s; }
-.soundwave-bar-4 { animation: soundwave-4 0.9s ease-in-out infinite 0.1s; }
+.soundwave-bar-2 { animation-duration: 0.95s; animation-delay: 0.15s; }
+.soundwave-bar-3 { animation-duration: 0.7s; animation-delay: 0.25s; }
+.soundwave-bar-4 { animation-duration: 1s; animation-delay: 0.1s; }
 
 @keyframes speaking-glow {
-  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 60%, transparent); }
-  70% { box-shadow: 0 0 0 12px transparent; }
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 50%, transparent); }
+  70% { box-shadow: 0 0 0 10px transparent; }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 
@@ -287,18 +337,61 @@
   animation: speaking-glow 1.6s infinite cubic-bezier(0.66, 0, 0, 1);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-motion="reduced"],
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* ─── Scrollbars ────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--muted-foreground) 30%, transparent);
+  background: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+}
+
+/* ─── Theme switch: the new theme grows out of the toggle ───────────────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ─── SplitHeading: room inside each line mask for descenders ───────────── */
+.split-line {
+  padding-bottom: 0.16em;
+}
+.split-line-mask {
+  margin-bottom: -0.16em;
+}
+
+/* Live microphone: the ring takes the colour of the stage it sits on. */
+@keyframes mic-live {
+  from { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary-surface-foreground) 55%, transparent); }
+  to { box-shadow: 0 0 0 26px transparent; }
+}
+.mic-live {
+  animation: mic-live 1.5s ease-out infinite;
 }

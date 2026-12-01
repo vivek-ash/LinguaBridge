@@ -135,16 +135,16 @@ export default function VideoSignLanguage() {
       {/* Controls Row */}
       <div className="flex items-center gap-3 flex-wrap">
         <div className="flex-1 min-w-[140px]">
-          <label className="text-[11px] text-gray-500 uppercase tracking-wider mb-1.5 block">Source Language</label>
+          <label className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5 block">Source Language</label>
           <LanguagePicker value={sourceLang} onChange={setSourceLang} showAutoDetect />
         </div>
-        <span className="text-gray-600 mt-5">→</span>
+        <span className="text-muted-foreground mt-5">→</span>
         <div className="flex-1 min-w-[200px]">
-          <label className="text-[11px] text-gray-500 uppercase tracking-wider mb-1.5 block">Sign Language</label>
+          <label className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5 block">Sign Language</label>
           <select
             value={store.signLanguage}
             onChange={(e) => store.setSignLanguage(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl text-sm font-medium bg-[#121220] border border-white/[0.14] hover:border-white/[0.25] text-gray-100 outline-none focus:ring-2 focus:ring-purple-500/60 appearance-none cursor-pointer"
+            className="w-full px-3.5 py-2.5 rounded-xl text-sm font-medium bg-[#121220] border border-white/[0.14] hover:border-white/[0.25] text-muted-foreground outline-none focus:ring-2 focus:ring-purple-500/60 appearance-none cursor-pointer"
           >
             {SIGN_LANGUAGES.map(sl => (
               <option key={sl.code} value={sl.code}>{sl.name}</option>
@@ -173,7 +173,7 @@ export default function VideoSignLanguage() {
           animate={{ opacity: 1, y: 0 }}
           onClick={handleTranslate}
           disabled={store.isUploading}
-          className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-lg shadow-purple-500/20"
+          className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-primary hover:from-purple-500 hover:to-primary text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-lg shadow-purple-500/20"
         >
           <Hand className="w-5 h-5" />
           Translate to Sign Language
@@ -199,7 +199,7 @@ export default function VideoSignLanguage() {
         >
           {/* Layout Controls Bar */}
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs text-gray-400 font-medium">Synchronized Players</span>
+            <span className="text-xs text-muted-foreground font-medium">Synchronized Players</span>
             <div className="flex items-center rounded-lg bg-white/[0.04] p-0.5 border border-white/[0.06]">
               <button
                 onClick={() => setLayoutMode('split')}
@@ -207,7 +207,7 @@ export default function VideoSignLanguage() {
                   'text-xs px-2.5 py-1 rounded-md transition-colors font-medium flex items-center gap-1.5',
                   layoutMode === 'split'
                     ? 'bg-purple-500/25 text-purple-200 border border-purple-500/30'
-                    : 'text-gray-400 hover:text-gray-200'
+                    : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 <Monitor className="w-3.5 h-3.5" />
@@ -219,7 +219,7 @@ export default function VideoSignLanguage() {
                   'text-xs px-2.5 py-1 rounded-md transition-colors font-medium flex items-center gap-1.5',
                   layoutMode === 'stacked'
                     ? 'bg-purple-500/25 text-purple-200 border border-purple-500/30'
-                    : 'text-gray-400 hover:text-gray-200'
+                    : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 <Maximize2 className="w-3.5 h-3.5" />
@@ -233,7 +233,7 @@ export default function VideoSignLanguage() {
             <div className="glass-card overflow-hidden flex flex-col">
               <div className="px-4 py-2 border-b border-white/[0.06] flex items-center gap-2">
                 <Monitor className="w-4 h-4 text-purple-400" />
-                <span className="text-sm font-medium text-gray-200">Original Video</span>
+                <span className="text-sm font-medium text-muted-foreground">Original Video</span>
                 {store.currentJob?.result?.detected_lang && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 ml-auto">
                     Detected: {store.currentJob.result.detected_lang}
@@ -254,11 +254,11 @@ export default function VideoSignLanguage() {
                 {currentSegment && (
                   <div className="absolute bottom-14 left-0 right-0 flex justify-center px-4 pointer-events-none">
                     <div className="px-4 py-1.5 rounded-lg bg-black/75 backdrop-blur-sm max-w-[85%] text-center border border-white/10 shadow-lg">
-                      <p className="text-sm font-semibold text-gray-100 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                      <p className="text-sm font-semibold text-muted-foreground drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
                         {currentSegment.english_text || currentSegment.text}
                       </p>
                       {currentSegment.text && currentSegment.text !== currentSegment.english_text && (
-                        <p className="text-xs text-amber-300/90 font-medium">
+                        <p className="text-xs text-sun font-medium">
                           {currentSegment.text}
                         </p>
                       )}
@@ -273,12 +273,12 @@ export default function VideoSignLanguage() {
               <div className="px-4 py-2 border-b border-white/[0.06] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Hand className="w-4 h-4 text-purple-400" />
-                  <span className="text-sm font-medium text-gray-200">Indian Sign Language Avatar</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-600/20 text-amber-400 uppercase font-medium">
+                  <span className="text-sm font-medium text-muted-foreground">Indian Sign Language Avatar</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-sun/10 text-sun uppercase font-medium">
                     {store.signLanguage}
                   </span>
                   {store.currentJob?.result?.total_signs && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/15 text-primary">
                       {store.currentJob.result.total_signs} signs
                     </span>
                   )}
@@ -286,7 +286,7 @@ export default function VideoSignLanguage() {
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => store.setShowGloss(!store.showGloss)}
-                    className="p-1.5 rounded-lg hover:bg-white/[0.05] text-gray-400"
+                    className="p-1.5 rounded-lg hover:bg-white/[0.05] text-muted-foreground"
                     title={store.showGloss ? 'Hide gloss' : 'Show gloss'}
                   >
                     {store.showGloss ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
@@ -308,8 +308,8 @@ export default function VideoSignLanguage() {
 
               {/* Disclaimer */}
               <div className="px-4 py-1.5 border-t border-white/[0.04] flex items-center gap-1.5">
-                <AlertTriangle className="w-3 h-3 text-amber-400/60 flex-shrink-0" />
-                <span className="text-[10px] text-amber-400/50">
+                <AlertTriangle className="w-3 h-3 text-sun flex-shrink-0" />
+                <span className="text-[10px] text-sun">
                   Human-like 3D sign interpreter performing synchronized ISL/ASL articulation.
                 </span>
               </div>
@@ -318,20 +318,20 @@ export default function VideoSignLanguage() {
               <div className="px-4 py-3 border-t border-white/[0.06] flex items-center gap-4 flex-wrap">
                 {/* Speed */}
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500">Speed</span>
+                  <span className="text-xs text-muted-foreground">Speed</span>
                   <input
                     type="range" min="0.5" max="2" step="0.1"
                     value={store.avatarSpeed}
                     onChange={(e) => store.setAvatarSpeed(parseFloat(e.target.value))}
                     className="w-20 accent-purple-500"
                   />
-                  <span className="text-xs text-gray-400 w-8">{store.avatarSpeed}x</span>
+                  <span className="text-xs text-muted-foreground w-8">{store.avatarSpeed}x</span>
                 </div>
 
                 {/* Size */}
                 {layoutMode === 'stacked' && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-gray-500">Size</span>
+                    <span className="text-xs text-muted-foreground">Size</span>
                     {AVATAR_SIZES.map(s => (
                       <button
                         key={s.value}
@@ -340,7 +340,7 @@ export default function VideoSignLanguage() {
                           'text-[11px] px-2 py-1 rounded',
                           store.avatarSize === s.value
                             ? 'bg-purple-500/20 text-purple-300'
-                            : 'bg-white/[0.05] text-gray-500 hover:text-gray-300'
+                            : 'bg-white/[0.05] text-muted-foreground hover:text-foreground'
                         )}
                       >
                         {s.label}
@@ -351,7 +351,7 @@ export default function VideoSignLanguage() {
 
                 {/* Background */}
                 <div className="flex items-center gap-1.5 ml-auto">
-                  <span className="text-xs text-gray-500">BG</span>
+                  <span className="text-xs text-muted-foreground">BG</span>
                   {AVATAR_BGS.map(bg => (
                     <button
                       key={bg.value}

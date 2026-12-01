@@ -1,30 +1,14 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Film, Hand, Sparkles, Clock, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Captions, Hand } from 'lucide-react';
 import { useVideoStore } from '@/store/useVideoStore';
 import VideoCaptioning from '@/components/video/VideoCaptioning';
-import { cn } from '@/lib/utils';
+import { PageHeader, Segmented } from '@/components/common/ui';
 import type { VideoMode } from '@/types';
 
-const MODES: {
-  id: VideoMode;
-  label: string;
-  icon: React.ReactNode;
-  desc: string;
-  badge?: string;
-}[] = [
-  {
-    id: 'captioning',
-    label: 'AI Video Captioning',
-    icon: <Film className="w-4 h-4 text-teal-600 dark:text-teal-400" />,
-    desc: 'Two-Pass High Accuracy AI Captioning & Translation',
-  },
-  {
-    id: 'sign-language',
-    label: 'Sign Language Translation',
-    icon: <Hand className="w-4 h-4 text-amber-500" />,
-    desc: '3D Human Avatar sign translation',
-    badge: 'Available Soon in Future',
-  },
+const UPCOMING = [
+  { title: 'A human-like 3D avatar', body: 'Realistic body and arm movement with articulated fingers.' },
+  { title: 'ISL, ASL and BSL', body: 'Full grammar for each language, including facial cues.' },
+  { title: 'Synced to your video', body: 'The avatar signs beside the video as it plays.' },
 ];
 
 export default function VideoStudioPage() {
@@ -38,144 +22,69 @@ export default function VideoStudioPage() {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="max-w-6xl mx-auto space-y-6"
-    >
-      {/* Header */}
-      <div className="animate-rise space-y-4">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-            Video Studio
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Accurate captions, translated subtitles and video accessibility tools.
-          </p>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader
+        title="Video Studio"
+        description="Upload a video to get accurate captions and translated subtitles."
+      >
+        <Segmented
+          label="Video mode"
+          value={store.mode}
+          onChange={handleModeChange}
+          options={[
+            { value: 'captioning', label: 'Captions', icon: Captions },
+            { value: 'sign-language', label: 'Sign language', icon: Hand },
+          ]}
+        />
+      </PageHeader>
 
-        {/* Mode Tabs */}
-        <div className="grid gap-4 md:grid-cols-2">
-          {MODES.map((m) => {
-            const isActive = store.mode === m.id;
-            return (
-              <button
-                key={m.id}
-                onClick={() => handleModeChange(m.id)}
-                className={cn(
-                  'flex items-center gap-4 p-5 rounded-3xl text-left transition-all border cursor-pointer shadow-soft',
-                  isActive
-                    ? 'bg-card border-primary/50 ring-2 ring-primary text-foreground'
-                    : 'bg-card/70 border-border/70 text-muted-foreground hover:bg-card hover:text-foreground opacity-90'
-                )}
-              >
-                <div
-                  className={cn(
-                    'grid size-12 shrink-0 place-items-center rounded-2xl transition-colors',
-                    isActive
-                      ? 'bg-gradient-primary text-primary-foreground shadow-glow'
-                      : 'bg-sun-soft text-primary'
-                  )}
-                >
-                  {m.icon}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-base text-foreground">{m.label}</span>
-                    {m.badge && (
-                      <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-sun-soft text-primary border border-primary/20 uppercase tracking-wider">
-                        {m.badge}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-xs text-muted-foreground font-normal mt-0.5">{m.desc}</div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Main Content Area */}
       <AnimatePresence mode="wait">
         {store.mode === 'captioning' ? (
           <motion.div
             key="captioning"
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
             <VideoCaptioning />
           </motion.div>
         ) : (
-          <motion.div
+          <motion.section
             key="sign-language"
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="rounded-3xl bg-card border border-border/70 p-10 text-center max-w-3xl mx-auto shadow-soft relative overflow-hidden my-6"
+            className="overflow-hidden panel md:grid md:min-h-[clamp(360px,calc(100dvh-17rem),600px)] md:grid-cols-[1.2fr_1fr]"
           >
-            <div className="relative z-10 flex flex-col items-center">
-              {/* Icon Badge */}
-              <div className="size-20 rounded-3xl bg-sun-soft text-primary flex items-center justify-center mb-6 shadow-glow relative">
-                <Hand className="size-10" />
-                <motion.div
-                  animate={{ scale: [1, 1.25, 1], opacity: [0.5, 1, 0.5] }}
-                  transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
-                  className="absolute -top-1 -right-1"
-                >
-                  <Sparkles className="size-5 text-primary" />
-                </motion.div>
-              </div>
-
-              {/* Status Pill */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sun-soft text-primary border border-primary/20 text-xs font-semibold tracking-wide uppercase mb-4">
-                <Clock className="size-3.5" />
-                <span>To Be Available Soon</span>
-              </div>
-
-              {/* Title & Description */}
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground mb-3">
-                AI Video-to-Sign-Language Translation
+            <div className="flex flex-col items-start justify-center p-6 sm:p-12">
+              <Hand className="size-12 text-primary" strokeWidth={1.75} />
+              <h2 className="mt-6 text-4xl font-extrabold leading-none tracking-tight text-foreground sm:text-5xl">
+                Sign language is on the way
               </h2>
-              <p className="text-muted-foreground text-sm max-w-xl mx-auto leading-relaxed mb-8">
-                Our next-generation sign language neural translation engine with an Indian 3D realistic avatar is currently in active development. It will provide continuous speech-to-sign interpretation for Indian Sign Language (ISL), American Sign Language (ASL), and British Sign Language (BSL).
+              <p className="mt-4 max-w-[48ch] text-lg leading-snug text-muted-foreground">
+                We are building speech-to-sign translation with a realistic Indian 3D avatar. Until it is ready,
+                captions are the best way to make a video accessible.
               </p>
-
-              {/* Upcoming Feature Highlights */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full mb-8 text-left">
-                <div className="p-4 rounded-2xl bg-card border border-border/70 shadow-2xs">
-                  <CheckCircle2 className="size-4 text-mint mb-2" />
-                  <h4 className="text-xs font-semibold text-foreground mb-1">Human-Like 3D Avatar</h4>
-                  <p className="text-[11px] text-muted-foreground">Realistic body, arm movements, and articulated fingers.</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-card border border-border/70 shadow-2xs">
-                  <CheckCircle2 className="size-4 text-mint mb-2" />
-                  <h4 className="text-xs font-semibold text-foreground mb-1">ISL, ASL & BSL</h4>
-                  <p className="text-[11px] text-muted-foreground">Full linguistic grammar and non-manual facial cues.</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-card border border-border/70 shadow-2xs">
-                  <CheckCircle2 className="size-4 text-mint mb-2" />
-                  <h4 className="text-xs font-semibold text-foreground mb-1">Video Synchronization</h4>
-                  <p className="text-[11px] text-muted-foreground">Real-time side-by-side video and avatar playback.</p>
-                </div>
-              </div>
-
-              {/* Primary Action Button */}
               <button
                 onClick={() => handleModeChange('captioning')}
-                className="px-6 py-3.5 rounded-full bg-gradient-primary hover:shadow-glow text-primary-foreground font-semibold text-sm flex items-center gap-2 transition-all shadow-soft cursor-pointer active:scale-95"
+                className="mt-8 cursor-pointer rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
               >
-                <span>Use AI Video Captioning Now</span>
-                <ArrowRight className="size-4" />
+                Caption a video
               </button>
             </div>
-          </motion.div>
+            <ul className="flex flex-col justify-center gap-7 bg-frame p-6 text-frame-foreground sm:p-10">
+              {UPCOMING.map(({ title, body }) => (
+                <li key={title}>
+                  <h3 className="text-xl font-bold">{title}</h3>
+                  <p className="mt-0.5 text-base leading-snug">{body}</p>
+                </li>
+              ))}
+            </ul>
+          </motion.section>
         )}
       </AnimatePresence>
-    </motion.div>
+    </div>
   );
 }

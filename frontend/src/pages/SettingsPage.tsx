@@ -1,30 +1,27 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Palette, Globe, Languages, Brain, Info, Moon, Sun,
-  ShieldCheck, Cpu, Sparkles, Check, Volume2, Database,
-  Keyboard, Download, Trash2, Sliders, AlertTriangle, Monitor,
-  Play, Square, Radio
-} from 'lucide-react';
+import { Moon, Sun, Check, Download, Trash2, Play, Square } from 'lucide-react';
 import { useSettingsStore, type AccentTheme, type VoiceTone } from '@/store/useSettingsStore';
 import { clearAllHistory, getHistory } from '@/lib/api';
-import LanguagePicker from '@/components/translation/LanguagePicker';
-import { cn, getVoicesAsync, speakText, stopSpeaking, isSpeaking, isVoiceGender } from '@/lib/utils';
-import { SUPPORTED_UI_LANGUAGES } from '@/lib/constants';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { PageHeader, Segmented, Switch } from '@/components/common/ui';
+import { useEngineStatus } from '@/hooks/useEngineStatus';
+import { cn, getVoicesAsync, speakText, stopSpeaking, isVoiceGender } from '@/lib/utils';
 import { toast } from 'sonner';
 
-const ACCENT_OPTIONS: Array<{ id: AccentTheme; name: string; hex: string; desc: string }> = [
-  { id: 'teal', name: 'Ocean Teal', hex: '#0D9488', desc: 'Clean neural teal' },
-  { id: 'indigo', name: 'Electric Iris', hex: '#6366f1', desc: 'Enterprise neural indigo' },
-  { id: 'emerald', name: 'Emerald Mint', hex: '#10b981', desc: 'Vibrant clean tech green' },
-  { id: 'violet', name: 'Royal Amethyst', hex: '#8b5cf6', desc: 'Modern luxury purple' },
-  { id: 'amber', name: 'Amber Saffron', hex: '#f59e0b', desc: 'Warm Indic saffron gold' },
-  { id: 'cyan', name: 'Cyber Cyan', hex: '#06b6d4', desc: 'Futuristic aqua glow' },
+// Ids are stored in saved preferences, so 'teal' stays the id of the default coral.
+const ACCENT_OPTIONS: Array<{ id: AccentTheme; name: string; swatch: string }> = [
+  { id: 'teal', name: 'Rani pink', swatch: 'oklch(0.58 0.23 358)' },
+  { id: 'amber', name: 'Saffron', swatch: 'oklch(0.7 0.14 65)' },
+  { id: 'emerald', name: 'Emerald', swatch: 'oklch(0.62 0.13 158)' },
+  { id: 'cyan', name: 'Lagoon', swatch: 'oklch(0.64 0.12 220)' },
+  { id: 'indigo', name: 'Iris', swatch: 'oklch(0.58 0.19 270)' },
+  { id: 'violet', name: 'Amethyst', swatch: 'oklch(0.6 0.19 300)' },
 ];
 
 export default function SettingsPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const engine = useEngineStatus();
   const settings = useSettingsStore();
 
   // Voice synthesis states (stored in localStorage)
@@ -74,7 +71,7 @@ export default function SettingsPage() {
     setSelectedVoice(vName);
     localStorage.setItem('lb_selected_voice', vName);
     settings.setSelectedVoice(vName);
-    toast.success(`Voice set to: ${vName || 'System Default'}`);
+    toast.success(`Voice set to ${vName || 'System Default'}`);
   };
 
   const handleGenderChange = (g: 'female' | 'male' | 'auto') => {
@@ -88,13 +85,13 @@ export default function SettingsPage() {
         settings.setSelectedVoice(matching.name);
       }
     }
-    toast.success(`Voice gender profile set to: ${g === 'female' ? '👩 Female' : g === 'male' ? '👨 Male' : '🤖 Auto'}`);
+    toast.success(`Speaker set to ${g === 'female' ? 'Female' : g === 'male' ? 'Male' : 'Auto'}`);
   };
 
   const handlePersonaChange = (p: 'standard' | 'young' | 'mature') => {
     settings.setVoicePersona(p);
     localStorage.setItem('lb_voice_persona', p);
-    toast.success(`Vocal persona set to ${p === 'young' ? '🧒 Youthful' : p === 'mature' ? '👔 Mature' : '👤 Natural'}`);
+    toast.success(`Voice age set to ${p === 'young' ? 'Young' : p === 'mature' ? 'Mature' : 'Natural'}`);
   };
 
   const handlePreviewVoice = async () => {
@@ -194,657 +191,284 @@ export default function SettingsPage() {
     }
   };
 
+  const isIndianVoice = (v: SpeechSynthesisVoice) => {
+    const l = v.lang.toLowerCase();
+    const n = v.name.toLowerCase();
+    return (
+      l.startsWith('hi') || l === 'en-in' || l.startsWith('pa') ||
+      ['swara', 'heera', 'ravi', 'madhur', 'neerja', 'india'].some((k) => n.includes(k))
+    );
+  };
+  const indianVoices = availableVoices.filter(isIndianVoice);
+
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="animate-rise">
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-          Settings
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Make LinguaBridge sound and work your way.
-        </p>
-      </div>
+    <div className="mx-auto max-w-6xl">
+      <PageHeader title={t('nav.settings')} description="How LinguaBridge looks, sounds and stores your work." />
 
-      {/* ── Section 1: Appearance & Display Theme ── */}
-      <div className="animate-rise rounded-3xl bg-card p-6 space-y-5 shadow-soft border border-border/70">
-        <div className="flex items-center gap-3 border-b border-border pb-4">
-          <div className="grid size-10 place-items-center rounded-2xl bg-sun-soft text-primary">
-            <Palette className="size-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-foreground">
-              Interface theme & appearance
-            </h2>
-            <p className="text-xs text-muted-foreground">Customize colors, mode, and contrast</p>
-          </div>
-        </div>
-
-        {/* Visual Theme Selector Cards */}
-        <div className="grid sm:grid-cols-2 gap-4">
-          {/* Dark Mode Card */}
-          <button
-            type="button"
-            onClick={() => settings.setTheme('dark')}
-            className={cn(
-              'p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between h-36 relative overflow-hidden group',
-              settings.theme === 'dark'
-                ? 'border-teal-500 bg-slate-900 ring-2 ring-teal-500/30 shadow-md'
-                : 'border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900/60 hover:border-slate-400'
-            )}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Moon className="w-5 h-5 text-teal-400" />
-                <span className="font-bold text-sm text-white">Dark Slate Obsidian</span>
-              </div>
-              {settings.theme === 'dark' && (
-                <span className="w-5 h-5 rounded-full bg-teal-600 flex items-center justify-center text-white">
-                  <Check className="w-3.5 h-3.5" />
-                </span>
-              )}
-            </div>
-
-            {/* Mini preview */}
-            <div className="w-full bg-[#0b0f19] p-2.5 rounded-xl border border-slate-800 flex items-center gap-2">
-              <div className="w-2.5 h-2.5 rounded-full bg-teal-500" />
-              <div className="h-2 w-16 bg-slate-700 rounded-sm" />
-              <div className="h-2 w-24 bg-slate-800 rounded-sm ml-auto" />
-            </div>
-
-            <p className="text-[11px] text-slate-400">Deep slate low-light contrast optimized for dark rooms</p>
-          </button>
-
-          {/* Light Mode Card */}
-          <button
-            type="button"
-            onClick={() => settings.setTheme('light')}
-            className={cn(
-              'p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between h-36 relative overflow-hidden group',
-              settings.theme === 'light'
-                ? 'border-teal-500 bg-white ring-2 ring-teal-500/30 shadow-md'
-                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 hover:border-slate-400'
-            )}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Sun className="w-5 h-5 text-amber-500" />
-                <span className="font-bold text-sm text-slate-900">Pristine Enterprise Light</span>
-              </div>
-              {settings.theme === 'light' && (
-                <span className="w-5 h-5 rounded-full bg-teal-600 flex items-center justify-center text-white">
-                  <Check className="w-3.5 h-3.5" />
-                </span>
-              )}
-            </div>
-
-            {/* Mini preview */}
-            <div className="w-full bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex items-center gap-2">
-              <div className="w-2.5 h-2.5 rounded-full bg-teal-600" />
-              <div className="h-2 w-16 bg-slate-300 rounded-sm" />
-              <div className="h-2 w-24 bg-slate-200 rounded-sm ml-auto" />
-            </div>
-
-            <p className="text-[11px] text-slate-500">High-clarity executive light theme with crisp typography</p>
-          </button>
-        </div>
-
-        {/* Accent Color Palettes */}
-        <div className="pt-2 space-y-2 border-t border-slate-100 dark:border-slate-800/80">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-teal-500" />
-            <span>Theme Accent Palette</span>
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            {ACCENT_OPTIONS.map((accent) => {
-              const isActive = (settings.accentTheme || 'teal') === accent.id;
+      <div className="mt-6 space-y-4">
+        {/* Appearance */}
+        <Section title="Appearance" description="Theme, accent colour and accessibility.">
+          <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Theme">
+            {([
+              { id: 'light', name: 'Light', icon: Sun },
+              { id: 'dark', name: 'Dark', icon: Moon },
+            ] as const).map(({ id, name, icon: Icon }) => {
+              const active = settings.theme === id;
               return (
                 <button
-                  key={accent.id}
+                  key={id}
                   type="button"
-                  onClick={() => {
-                    settings.setAccentTheme(accent.id);
-                    toast.success(`Theme accent set to ${accent.name}`);
-                  }}
+                  aria-pressed={active}
+                  onClick={() => settings.setTheme(id)}
                   className={cn(
-                    'p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2',
-                    isActive
-                      ? 'border-teal-500 dark:border-teal-400 bg-teal-50/60 dark:bg-teal-950/40 ring-2 ring-teal-500/20 shadow-xs'
-                      : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 hover:border-slate-400'
+                    'flex h-16 cursor-pointer items-center gap-3 rounded-xl border px-5 font-semibold transition-colors active:scale-[0.99]',
+                    active
+                      ? 'border-primary bg-accent text-accent-foreground'
+                      : 'border-border bg-card text-foreground hover:border-foreground/30'
                   )}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="w-4 h-4 rounded-full shadow-xs" style={{ backgroundColor: accent.hex }} />
-                    {isActive && <Check className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />}
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100">{accent.name}</div>
-                    <div className="text-[10px] text-slate-500 truncate">{accent.desc}</div>
-                  </div>
+                  <Icon className="size-5" />
+                  {name}
+                  {active && <Check className="ml-auto size-5" />}
                 </button>
               );
             })}
           </div>
-        </div>
-
-        {/* Contrast & Animation Toggles */}
-        <div className="space-y-3 pt-2">
-          <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800/80">
-            <div>
-              <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">High Contrast Borders</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">Increase outline visibility around cards and inputs</div>
-            </div>
-            <button
-              onClick={() => settings.setHighContrast(!settings.highContrast)}
-              className={cn(
-                'w-11 h-6 rounded-full transition-colors relative cursor-pointer',
-                settings.highContrast ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-700'
-              )}
-            >
-              <div
-                className={cn(
-                  'w-5 h-5 rounded-full bg-white shadow-xs absolute top-0.5 transition-transform duration-200',
-                  settings.highContrast ? 'translate-x-5.5' : 'translate-x-0.5'
-                )}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between py-2">
-            <div>
-              <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">Reduced Motion</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">Minimize animations for faster page responsiveness</div>
-            </div>
-            <button
-              onClick={() => settings.setReducedMotion(!settings.reducedMotion)}
-              className={cn(
-                'w-11 h-6 rounded-full transition-colors relative cursor-pointer',
-                settings.reducedMotion ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-700'
-              )}
-            >
-              <div
-                className={cn(
-                  'w-5 h-5 rounded-full bg-white shadow-xs absolute top-0.5 transition-transform duration-200',
-                  settings.reducedMotion ? 'translate-x-5.5' : 'translate-x-0.5'
-                )}
-              />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Section 2: Speech Synthesis & Audio Engine ── */}
-      <div className="animate-rise rounded-3xl bg-card p-6 space-y-5 shadow-soft border border-border/70">
-        <div className="flex items-center gap-3 border-b border-border pb-4">
-          <div className="grid size-10 place-items-center rounded-2xl bg-rose-soft text-rose">
-            <Volume2 className="size-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-foreground">
-              Voice & pronunciation
-            </h2>
-            <p className="text-xs text-muted-foreground">Configure speech speed, pitch, and voice models</p>
-          </div>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          {/* Speech Rate Slider */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">Speaking Speed Rate</span>
-              <span className="font-mono font-bold text-teal-600 dark:text-teal-400">{speechRate.toFixed(2)}x</span>
-            </div>
-            <input
-              type="range"
-              min="0.75"
-              max="1.35"
-              step="0.05"
-              value={speechRate}
-              onChange={(e) => handleSpeechRateChange(parseFloat(e.target.value))}
-              className="w-full accent-teal-600 cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] text-slate-400">
-              <span>0.75x (Gentle)</span>
-              <span>1.0x (Normal)</span>
-              <span>1.35x (Fast)</span>
-            </div>
-          </div>
-
-          {/* Voice Pitch Slider */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">Voice Pitch</span>
-              <span className="font-mono font-bold text-teal-600 dark:text-teal-400">{speechPitch.toFixed(2)}</span>
-            </div>
-            <input
-              type="range"
-              min="0.80"
-              max="1.25"
-              step="0.05"
-              value={speechPitch}
-              onChange={(e) => handleSpeechPitchChange(parseFloat(e.target.value))}
-              className="w-full accent-teal-600 cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] text-slate-400">
-              <span>0.80 (Deep)</span>
-              <span>1.0 (Standard)</span>
-              <span>1.25 (Bright)</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Voice Selection & Real-Time Audio Preview */}
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                <Radio className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-                Select Speech Synthesis Voice
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Choose an Indian or system voice (Swara, Madhur, Heera, Ravi, Neerja, etc.)
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handlePreviewVoice}
-              className={cn(
-                'px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-xs',
-                isPreviewSpeaking
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-teal-600 hover:bg-teal-700 text-white'
-              )}
-            >
-              {isPreviewSpeaking ? (
-                <>
-                  <Square className="w-3.5 h-3.5 fill-current" />
-                  <span>Stop Playing</span>
-                  <div className="flex items-center gap-0.5 ml-1">
-                    <span className="soundwave-bar-1 w-1 bg-white rounded-full" />
-                    <span className="soundwave-bar-2 w-1 bg-white rounded-full" />
-                    <span className="soundwave-bar-3 w-1 bg-white rounded-full" />
-                    <span className="soundwave-bar-4 w-1 bg-white rounded-full" />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Preview Selected Voice</span>
-                </>
-              )}
-            </button>
-          </div>
 
           <div>
-            <select
-              value={selectedVoice}
-              onChange={(e) => handleVoiceChange(e.target.value)}
-              className="w-full p-2.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium cursor-pointer focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
-            >
-              <option value="">Auto-Detect Optimal Natural Voice (Recommended)</option>
-              {availableVoices.filter((v) => {
-                const l = v.lang.toLowerCase();
-                const n = v.name.toLowerCase();
+            <h3 className="text-sm font-semibold text-foreground">Accent colour</h3>
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Accent colour">
+              {ACCENT_OPTIONS.map((accent) => {
+                const active = (settings.accentTheme || 'teal') === accent.id;
                 return (
-                  l.includes('hi') ||
-                  l === 'en-in' ||
-                  l.startsWith('pa') ||
-                  n.includes('swara') ||
-                  n.includes('heera') ||
-                  n.includes('ravi') ||
-                  n.includes('madhur') ||
-                  n.includes('neerja') ||
-                  n.includes('india')
+                  <button
+                    key={accent.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => settings.setAccentTheme(accent.id)}
+                    className={cn(
+                      'inline-flex cursor-pointer items-center gap-2.5 rounded-full border py-2 pl-2.5 pr-4 text-sm font-semibold transition-colors active:scale-[0.98]',
+                      active
+                        ? 'border-primary bg-accent text-accent-foreground'
+                        : 'border-border bg-card text-foreground hover:border-foreground/30'
+                    )}
+                  >
+                    <span className="size-5 rounded-full" style={{ backgroundColor: accent.swatch }} />
+                    {accent.name}
+                  </button>
                 );
-              }).length > 0 && (
-                <optgroup label="🇮🇳 Recommended Indian Voices (Authentic Pronunciation)">
-                  {availableVoices
-                    .filter((v) => {
-                      const l = v.lang.toLowerCase();
-                      const n = v.name.toLowerCase();
-                      return (
-                        l.includes('hi') ||
-                        l === 'en-in' ||
-                        l.startsWith('pa') ||
-                        n.includes('swara') ||
-                        n.includes('heera') ||
-                        n.includes('ravi') ||
-                        n.includes('madhur') ||
-                        n.includes('neerja') ||
-                        n.includes('india')
-                      );
-                    })
-                    .map((v) => (
-                      <option key={v.name} value={v.name}>
-                        🇮🇳 {v.name} ({v.lang})
-                      </option>
-                    ))}
-                </optgroup>
-              )}
-              <optgroup label="🌐 All System Voices">
-                {availableVoices.map((v) => (
-                  <option key={v.name} value={v.name}>
-                    {v.name} ({v.lang})
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          </div>
-        </div>
-
-        {/* Voice Gender & Age Group / Persona Controls */}
-        <div className="grid sm:grid-cols-2 gap-4 pt-2">
-          {/* Gender Selector */}
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Voice Gender / Speaker Profile</div>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { id: 'female', label: '👩 Female' },
-                { id: 'male', label: '👨 Male' },
-                { id: 'auto', label: '🤖 Auto' },
-              ].map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => handleGenderChange(id as any)}
-                  className={cn(
-                    'py-1.5 px-2 rounded-lg text-xs font-medium transition-all cursor-pointer text-center',
-                    settings.voiceGender === id
-                      ? 'bg-teal-600 text-white shadow-xs font-semibold'
-                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-slate-400'
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
+              })}
             </div>
           </div>
 
-          {/* Age Group / Vocal Style */}
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Vocal Age / Persona Style</div>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { id: 'young', label: '🧒 Youthful' },
-                { id: 'standard', label: '👤 Natural' },
-                { id: 'mature', label: '👔 Mature' },
-              ].map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => handlePersonaChange(id as any)}
-                  className={cn(
-                    'py-1.5 px-2 rounded-lg text-xs font-medium transition-all cursor-pointer text-center',
-                    settings.voicePersona === id
-                      ? 'bg-teal-600 text-white shadow-xs font-semibold'
-                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-slate-400'
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div className="space-y-5">
+            <Row title="High contrast" description="Stronger outlines and darker secondary text.">
+              <Switch label="High contrast" checked={settings.highContrast} onChange={settings.setHighContrast} />
+            </Row>
+            <Row title="Reduced motion" description="Turns off animations across the app.">
+              <Switch label="Reduced motion" checked={settings.reducedMotion} onChange={settings.setReducedMotion} />
+            </Row>
           </div>
-        </div>
+        </Section>
 
-        {/* Pronunciation Accent & Tone Controls */}
-        <div className="grid sm:grid-cols-2 gap-4 pt-1">
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Pronunciation Tone & Cadence</div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => handleVoiceToneChange('indian')}
-                className={cn(
-                  'py-1.5 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer',
-                  voiceTone === 'indian'
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                )}
-              >
-                🇮🇳 Indian Cadence
-              </button>
-              <button
-                type="button"
-                onClick={() => handleVoiceToneChange('casual')}
-                className={cn(
-                  'py-1.5 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer',
-                  voiceTone === 'casual'
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                )}
-              >
-                🤝 Casual & Friendly
-              </button>
-              <button
-                type="button"
-                onClick={() => handleVoiceToneChange('formal')}
-                className={cn(
-                  'py-1.5 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer',
-                  voiceTone === 'formal'
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                )}
-              >
-                👔 Formal Respectful
-              </button>
-              <button
-                type="button"
-                onClick={() => handleVoiceToneChange('native')}
-                className={cn(
-                  'py-1.5 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer',
-                  voiceTone === 'native'
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                )}
-              >
-                🌐 Global Native
-              </button>
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <div>
-              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Auto-Speak Translations</div>
-              <div className="text-[11px] text-slate-400">Read output aloud immediately on voice input</div>
-            </div>
-            <button
-              onClick={() => handleAutoSpeakChange(!autoSpeak)}
-              className={cn(
-                'w-11 h-6 rounded-full transition-colors relative cursor-pointer',
-                autoSpeak ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-700'
-              )}
-            >
-              <div
-                className={cn(
-                  'w-5 h-5 rounded-full bg-white shadow-xs absolute top-0.5 transition-transform duration-200',
-                  autoSpeak ? 'translate-x-5.5' : 'translate-x-0.5'
-                )}
-              />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Section 3: Data & Storage Management ── */}
-      <div className="animate-rise rounded-3xl bg-card p-6 space-y-5 shadow-soft border border-border/70">
-        <div className="flex items-center gap-3 border-b border-border pb-4">
-          <div className="grid size-10 place-items-center rounded-2xl bg-sky-soft text-sky">
-            <Database className="size-5" />
-          </div>
+        {/* Voice */}
+        <Section title="Voice" description="Used whenever a translation is read aloud.">
           <div>
-            <h2 className="text-lg font-bold text-foreground">
-              Data & storage
-            </h2>
-            <p className="text-xs text-muted-foreground">Export backups and manage offline storage</p>
-          </div>
-        </div>
-
-        <div className="grid sm:grid-cols-2 gap-4">
-          {/* Export Full App Backup */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 space-y-2">
-            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Download className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-              Backup & Data Export
+            <label htmlFor="voice-select" className="text-sm font-semibold text-foreground">Voice</label>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <select
+                id="voice-select"
+                value={selectedVoice}
+                onChange={(e) => handleVoiceChange(e.target.value)}
+                className="h-11 min-w-0 flex-1 cursor-pointer rounded-lg border border-input bg-card px-3 text-sm text-foreground"
+              >
+                <option value="">Choose automatically (recommended)</option>
+                {indianVoices.length > 0 && (
+                  <optgroup label="Indian voices">
+                    {indianVoices.map((v) => (
+                      <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label="All voices on this device">
+                  {availableVoices.map((v) => (
+                    <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>
+                  ))}
+                </optgroup>
+              </select>
+              <button
+                type="button"
+                onClick={handlePreviewVoice}
+                className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-input bg-card px-5 text-sm font-semibold text-foreground transition-colors hover:border-foreground/40 active:scale-[0.98]"
+              >
+                {isPreviewSpeaking ? <Square className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
+                {isPreviewSpeaking ? 'Stop' : 'Preview'}
+              </button>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Download your complete translation history, starred items, and preferences as a portable JSON file.
-            </p>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Slider
+              id="speech-rate" label="Speed" value={speechRate} display={`${speechRate.toFixed(2)}x`}
+              min={0.75} max={1.35} onChange={handleSpeechRateChange} low="Gentle" high="Fast"
+            />
+            <Slider
+              id="speech-pitch" label="Pitch" value={speechPitch} display={speechPitch.toFixed(2)}
+              min={0.8} max={1.25} onChange={handleSpeechPitchChange} low="Deep" high="Bright"
+            />
+          </div>
+
+          <div className="space-y-4">
+            <Row title="Speaker">
+              <Segmented
+                label="Speaker" size="sm" value={settings.voiceGender} onChange={handleGenderChange}
+                options={[
+                  { value: 'female', label: 'Female' },
+                  { value: 'male', label: 'Male' },
+                  { value: 'auto', label: 'Auto' },
+                ]}
+              />
+            </Row>
+            <Row title="Age">
+              <Segmented
+                label="Age" size="sm" value={settings.voicePersona} onChange={handlePersonaChange}
+                options={[
+                  { value: 'young', label: 'Young' },
+                  { value: 'standard', label: 'Natural' },
+                  { value: 'mature', label: 'Mature' },
+                ]}
+              />
+            </Row>
+            <Row title="Delivery">
+              <Segmented
+                label="Delivery" size="sm" value={voiceTone} onChange={handleVoiceToneChange}
+                options={[
+                  { value: 'indian', label: 'Indian' },
+                  { value: 'casual', label: 'Casual' },
+                  { value: 'formal', label: 'Formal' },
+                  { value: 'native', label: 'Global' },
+                ]}
+              />
+            </Row>
+            <Row title="Speak automatically" description="Read voice translations aloud as soon as they are ready.">
+              <Switch label="Speak automatically" checked={autoSpeak} onChange={handleAutoSpeakChange} />
+            </Row>
+          </div>
+        </Section>
+
+        {/* Data */}
+        <Section title="Data" description="History is stored by your local engine.">
+          <Row title="Back up" description="Download your history, stars and preferences as one JSON file.">
             <button
               onClick={handleBackupExport}
-              className="mt-2 w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer shadow-xs"
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-input bg-card px-5 text-sm font-semibold text-foreground transition-colors hover:border-foreground/40 active:scale-[0.98]"
             >
-              Download JSON Backup
+              <Download className="size-4" />
+              Download
             </button>
-          </div>
-
-          {/* Clear Cache */}
-          <div className="p-4 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/40 dark:bg-rose-950/20 space-y-2">
-            <div className="text-sm font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-2">
-              <Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-              Erase Translation Cache
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Permanently clear saved translations from your local offline database cache.
-            </p>
+          </Row>
+          <Row title="Delete history" description="Permanently removes every saved translation.">
             <button
               onClick={() => setShowClearModal(true)}
-              className="mt-2 w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-rose-soft px-5 text-sm font-semibold text-rose transition-[filter,transform] hover:brightness-95 active:scale-[0.98]"
             >
-              Clear Storage Cache
+              <Trash2 className="size-4" />
+              Delete
             </button>
-          </div>
-        </div>
+          </Row>
+        </Section>
+
+        {/* Engine */}
+        <Section title="Offline engine" description="Models running on this machine.">
+          <ul className="space-y-5">
+            {[
+              { key: 'nllb' as const, name: 'NLLB-200 (600M)', role: 'Translates text between languages' },
+              { key: 'whisper' as const, name: 'Whisper', role: 'Turns speech into text' },
+              { key: 'fasttext' as const, name: 'fastText lid.176', role: 'Recognises which language you typed' },
+            ].map(({ key, name, role }) => {
+              const label =
+                engine.state === 'checking' ? 'Checking' : !engine.models ? 'Not running' : engine.models[key] ? 'Loaded' : 'Not loaded yet';
+              return (
+                <li key={key}>
+                  <Row title={name} description={role}>
+                    <span className={cn('inline-flex items-center gap-2 text-sm font-medium', engine.models?.[key] ? 'text-mint' : 'text-muted-foreground')}>
+                      <span className={cn('size-2 rounded-full', engine.models?.[key] ? 'bg-mint' : 'bg-input')} />
+                      {label}
+                    </span>
+                  </Row>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+
+        {/* Shortcuts */}
+        <Section title="Shortcuts" description="Available on every page.">
+          <Row title="Search pages and actions"><kbd className={kbdClass}>Ctrl K</kbd></Row>
+          <Row title="Close a dialog or menu"><kbd className={kbdClass}>Esc</kbd></Row>
+        </Section>
       </div>
 
-      {/* ── Section 4: Keyboard Shortcuts Guide ── */}
-      <div className="animate-rise rounded-3xl bg-card p-6 space-y-4 shadow-soft border border-border/70">
-        <div className="flex items-center gap-3 border-b border-border pb-4">
-          <div className="grid size-10 place-items-center rounded-2xl bg-violet-soft text-violet">
-            <Keyboard className="size-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-foreground">
-              Keyboard shortcuts
-            </h2>
-            <p className="text-xs text-muted-foreground">Quick keybindings for desktop power users</p>
-          </div>
-        </div>
+      <ConfirmDialog
+        open={showClearModal}
+        title="Delete all history?"
+        body="Every saved translation on this device will be permanently deleted. This cannot be undone."
+        confirmLabel={isClearing ? 'Deleting' : 'Delete everything'}
+        busy={isClearing}
+        onConfirm={handleClearData}
+        onCancel={() => setShowClearModal(false)}
+      />
+    </div>
+  );
+}
 
-        <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3">
-          {[
-            { key: 'Ctrl + K', action: 'Quick Search / Command Palette' },
-            { key: 'Ctrl + S', action: 'Swap Active Languages' },
-            { key: 'Ctrl + C', action: 'Copy Translated Text' },
-            { key: 'Esc', action: 'Dismiss Open Popups / Dialogs' },
-          ].map(({ key, action }) => (
-            <div key={key} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-              <kbd className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold text-slate-800 dark:text-slate-200 shadow-2xs">
-                {key}
-              </kbd>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{action}</div>
-            </div>
-          ))}
-        </div>
+const kbdClass = 'rounded-md border border-input bg-card px-2.5 py-1 font-sans text-xs font-semibold text-foreground';
+
+function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return (
+    <section className="panel grid gap-6 p-5 sm:p-8 lg:grid-cols-[240px_1fr] lg:gap-12">
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">{title}</h2>
+        <p className="mt-1 text-base leading-snug text-muted-foreground">{description}</p>
       </div>
+      <div className="min-w-0 space-y-8">{children}</div>
+    </section>
+  );
+}
 
-      {/* ── Section 5: Offline ML Architecture & Device Inspector ── */}
-      <div className="animate-rise rounded-3xl bg-card p-6 space-y-4 shadow-soft border border-border/70">
-        <div className="flex items-center gap-3 border-b border-border pb-4">
-          <div className="grid size-10 place-items-center rounded-2xl bg-mint-soft text-mint">
-            <ShieldCheck className="size-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-foreground">
-              Offline engine architecture
-            </h2>
-            <p className="text-xs text-muted-foreground">Status of locally loaded neural weights and inference engines</p>
-          </div>
-        </div>
-
-        <div className="grid sm:grid-cols-3 gap-3">
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">NLLB-200 (600M)</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            </div>
-            <div className="text-[11px] text-slate-500">64-Language Neural Translation LM</div>
-            <div className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold pt-1">
-              STATUS: LOCAL WEIGHTS ACTIVE
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Whisper Medium</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            </div>
-            <div className="text-[11px] text-slate-500">Multilingual Speech-to-Text STT</div>
-            <div className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold pt-1">
-              STATUS: INT8 QUANTIZED ENGINE
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">FastText lid.176</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            </div>
-            <div className="text-[11px] text-slate-500">Zero-Latency Language Identifier</div>
-            <div className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold pt-1">
-              STATUS: PRE-COMPILED BINARY
-            </div>
-          </div>
-        </div>
+function Row({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="min-w-0 max-w-[46ch] flex-1 basis-44">
+        <div className="text-base font-semibold text-foreground">{title}</div>
+        {description && <div className="mt-0.5 text-sm text-muted-foreground">{description}</div>}
       </div>
+      {children}
+    </div>
+  );
+}
 
-      {/* Clear Cache Modal */}
-      <AnimatePresence>
-        {showClearModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowClearModal(false)} />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="relative w-full max-w-md app-card p-6 shadow-2xl space-y-4"
-            >
-              <div className="flex items-center gap-3 text-rose-600">
-                <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5 text-rose-600" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Clear Cache & History?</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Erase all local translation storage</p>
-                </div>
-              </div>
-
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                This will delete all past translations and cached query records stored on your system.
-              </p>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowClearModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClearData}
-                  disabled={isClearing}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer shadow-xs"
-                >
-                  {isClearing ? 'Clearing...' : 'Confirm Clear'}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-    </motion.div>
+function Slider({
+  id, label, value, display, min, max, onChange, low, high,
+}: {
+  id: string; label: string; value: number; display: string; min: number; max: number;
+  onChange: (v: number) => void; low: string; high: string;
+}) {
+  return (
+    <div>
+      <div className="flex items-center justify-between text-sm">
+        <label htmlFor={id} className="font-semibold text-foreground">{label}</label>
+        <span className="tabular-nums text-muted-foreground">{display}</span>
+      </div>
+      <input
+        id={id} type="range" min={min} max={max} step={0.05} value={value}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        className="mt-3 w-full cursor-pointer accent-primary"
+      />
+      <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+        <span>{low}</span>
+        <span>{high}</span>
+      </div>
+    </div>
   );
 }

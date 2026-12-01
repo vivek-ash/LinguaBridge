@@ -60,7 +60,7 @@ export default function VideoUploader({
         if (tempVideo.duration > maxDuration) {
           toast.error(`Video is ${formatDuration(tempVideo.duration)} long. Maximum allowed: ${formatDuration(maxDuration)}.`, {
             duration: 5000,
-            icon: <AlertTriangle className="w-5 h-5 text-amber-400" />,
+            icon: <AlertTriangle className="w-5 h-5 text-sun" />,
           });
           return;
         }
@@ -101,7 +101,7 @@ export default function VideoUploader({
       <motion.div
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="animate-rise overflow-hidden rounded-3xl bg-card shadow-soft border border-border/70"
+        className="animate-rise overflow-hidden panel"
       >
         {/* Video Preview – only shown before processing starts */}
         {!compact && (
@@ -141,7 +141,7 @@ export default function VideoUploader({
               className="flex cursor-pointer items-center gap-1.5 rounded-full bg-muted px-4 py-2 font-semibold text-xs transition hover:bg-accent hover:text-accent-foreground"
             >
               <RefreshCw className="size-3.5" />
-              Replace Video
+              Replace
             </button>
             <button
               onClick={onRemove}
@@ -169,47 +169,36 @@ export default function VideoUploader({
       animate={{ opacity: 1, y: 0 }}
     >
       <div
+        role="button"
+        tabIndex={0}
+        aria-label="Add a video"
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
         onClick={() => fileInputRef.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          'animate-rise group grid cursor-pointer place-items-center rounded-3xl border-2 border-dashed bg-card px-6 py-16 text-center shadow-soft transition',
+          'group flex cursor-pointer flex-col items-center justify-center min-h-[clamp(320px,calc(100dvh-25rem),600px)] rounded-3xl border-2 border-dashed px-6 py-12 text-center transition-colors',
           isDragging
-            ? 'border-primary bg-accent/40 shadow-glow'
-            : 'border-primary/30 hover:border-primary hover:bg-accent/20'
+            ? 'border-primary bg-accent'
+            : 'border-primary/40 bg-accent/60 hover:border-primary hover:bg-accent'
         )}
       >
-        <div className="grid size-20 place-items-center rounded-3xl bg-gradient-primary text-primary-foreground shadow-glow transition-transform group-hover:-translate-y-1.5 group-hover:rotate-3">
-          <Upload className="size-9" />
-        </div>
+        <span className="grid size-20 place-items-center rounded-full bg-primary text-primary-foreground transition-transform group-hover:-translate-y-1">
+          <Upload className="size-9" strokeWidth={1.75} />
+        </span>
 
-        <p className="mt-5 text-2xl font-bold text-foreground font-sans">
-          Upload a video
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Drag & drop your video here, or click to browse files
+        <p className="mt-6 text-3xl font-bold tracking-tight text-foreground">Add a video</p>
+        <p className="mt-1.5 text-lg text-muted-foreground">
+          Drop it here, or click to browse
         </p>
 
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {['MP4', 'WebM', 'MOV', 'MKV', 'AVI'].map((f, i) => (
-            <span
-              key={f}
-              className={cn(
-                'rounded-full px-3 py-1 text-xs font-bold',
-                [
-                  'bg-rose-soft text-rose',
-                  'bg-sun-soft text-primary',
-                  'bg-mint-soft text-mint',
-                  'bg-sky-soft text-sky',
-                  'bg-violet-soft text-violet',
-                ][i]
-              )}
-            >
-              {f}
-            </span>
-          ))}
-        </div>
+        <p className="mt-4 text-sm text-muted-foreground">MP4, WebM, MOV, MKV or AVI</p>
 
         {maxDuration && maxDurationLabel && (
           <div className="mt-4 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sun-soft text-primary border border-primary/20">

@@ -3,23 +3,29 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  History, Heart, Search, Trash2, Star, Clock,
-  ArrowRight, Copy, Check, Download, ArrowUpRight,
-  Filter, CheckSquare, Square, AlertTriangle, X,
-  BarChart2, FileText, Sparkles
+  History, Search, Trash2, Star, ArrowRight, Copy, Check, Download,
+  ArrowUpRight, CheckSquare, Square, X, CloudOff,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getHistory, getFavorites, deleteHistoryItem, toggleFavorite, clearAllHistory } from '@/lib/api';
 import { useTranslationStore } from '@/store/useTranslationStore';
-import { EmptyState, LoadingState } from '@/components/common/EmptyState';
-import { formatDate, truncateText, copyToClipboard, cn } from '@/lib/utils';
+import { EmptyState, SkeletonCard } from '@/components/common/EmptyState';
+import { Tip } from '@/components/common/Tip';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { PageHeader, Segmented, languageName } from '@/components/common/ui';
+import { formatDate, copyToClipboard, cn } from '@/lib/utils';
 import type { HistoryItem } from '@/types';
 
-const FLAG_MAP: Record<string, string> = {
-  en: '🇬🇧', hi: '🇮🇳', pa: '🇮🇳', es: '🇪🇸', fr: '🇫🇷', de: '🇩🇪',
-  ta: '🇮🇳', te: '🇮🇳', bn: '🇧🇩', mr: '🇮🇳', gu: '🇮🇳', kn: '🇮🇳',
-  ar: '🇸🇦', ja: '🇯🇵', zh: '🇨🇳', ru: '🇷🇺', pt: '🇵🇹', ur: '🇵🇰',
-};
+/** Today, Yesterday, or the date. Entries arrive newest first. */
+function dayLabel(iso?: string) {
+  if (!iso) return 'Earlier';
+  const d = new Date(iso);
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((start(new Date()) - start(d)) / 864e5);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+}
 
 export default function HistoryPage() {
   const { t } = useTranslation();
@@ -28,6 +34,7 @@ export default function HistoryPage() {
 
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [tab, setTab] = useState<'all' | 'favorites'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [pairFilter, setPairFilter] = useState<string>('all');
@@ -44,11 +51,13 @@ export default function HistoryPage() {
 
   const loadHistory = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const data = tab === 'favorites' ? await getFavorites() : await getHistory(1, 100);
       setItems(data.items || []);
     } catch {
       setItems([]);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -176,16 +185,16 @@ export default function HistoryPage() {
 
     items.forEach((i) => {
       totalChars += (i.source_text || '').length + (i.target_text || '').length;
-      const key = `${i.source_lang} → ${i.target_lang}`;
+      const key = `${languageName(i.source_lang)} to ${languageName(i.target_lang)}`;
       pairCounts[key] = (pairCounts[key] || 0) + 1;
     });
 
-    let topPair = '—';
+    let topPair = '';
     let maxCount = 0;
     Object.entries(pairCounts).forEach(([pair, count]) => {
       if (count > maxCount) {
         maxCount = count;
-        topPair = pair.toUpperCase();
+        topPair = pair;
       }
     });
 
@@ -231,149 +240,85 @@ export default function HistoryPage() {
     });
   };
 
+  const rowButton =
+    'grid size-9 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-[0.96]';
+  const allSelected = filtered.length > 0 && selectedIds.size === filtered.length;
+  const isFiltering = Boolean(searchQuery) || pairFilter !== 'all';
+
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="animate-rise flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-            Translation History
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Browse, search, export, and manage your recent translations and starred phrases.
-          </p>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-5">
+      <PageHeader title={t('nav.history')} description="Find, reuse and export what you have translated.">
+        <Segmented
+          label="Show"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'favorites', label: 'Starred', icon: Star },
+          ]}
+        />
+      </PageHeader>
 
-        {/* Tab Filter */}
-        <div className="flex items-center rounded-full bg-card p-1 shadow-soft border border-border/70">
-          <button
-            onClick={() => setTab('all')}
-            className={cn(
-              'flex items-center gap-2 px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer',
-              tab === 'all'
-                ? 'bg-gradient-primary text-primary-foreground shadow-glow'
-                : 'text-muted-foreground hover:text-foreground'
+      {/* Summary: one line, real numbers */}
+      {!loading && items.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          <strong className="font-semibold text-foreground">{stats.total.toLocaleString()}</strong>{' '}
+          {stats.total === 1 ? 'translation' : 'translations'},{' '}
+          <strong className="font-semibold text-foreground">{stats.favs}</strong> starred,{' '}
+          <strong className="font-semibold text-foreground">{stats.totalChars.toLocaleString()}</strong> characters.
+          {stats.topPair && <> Most used: {stats.topPair}.</>}
+        </p>
+      )}
+
+      {/* Toolbar */}
+      {(items.length > 0 || loading) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="app-input flex h-11 min-w-[220px] flex-1 items-center gap-2.5 !rounded-full px-4">
+            <Search className="size-4 shrink-0 text-muted-foreground" />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search your translations"
+              aria-label="Search your translations"
+              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="grid size-7 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-4" />
+              </button>
             )}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            <span>All</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/10 dark:bg-white/10 font-mono">
-              {tab === 'all' ? items.length : ''}
-            </span>
-          </button>
-          <button
-            onClick={() => setTab('favorites')}
-            className={cn(
-              'flex items-center gap-2 px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer',
-              tab === 'favorites'
-                ? 'bg-gradient-primary text-primary-foreground shadow-glow'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            <Star className="w-3.5 h-3.5 fill-current" />
-            <span>★ Starred</span>
-          </button>
-        </div>
-      </div>
+          </div>
 
-      {/* Summary Statistics Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-3xl bg-card p-4 flex items-center gap-3.5 shadow-soft border border-border/70">
-          <div className="size-11 rounded-2xl bg-sun-soft text-primary flex items-center justify-center shrink-0">
-            <History className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Total Recorded</div>
-            <div className="text-xl font-bold font-mono text-foreground">{stats.total}</div>
-          </div>
-        </div>
-
-        <div className="rounded-3xl bg-card p-4 flex items-center gap-3.5 shadow-soft border border-border/70">
-          <div className="size-11 rounded-2xl bg-rose-soft text-rose flex items-center justify-center shrink-0">
-            <Star className="w-5 h-5 fill-rose/20" />
-          </div>
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Starred Phrases</div>
-            <div className="text-xl font-bold font-mono text-foreground">{stats.favs}</div>
-          </div>
-        </div>
-
-        <div className="rounded-3xl bg-card p-4 flex items-center gap-3.5 shadow-soft border border-border/70">
-          <div className="size-11 rounded-2xl bg-mint-soft text-mint flex items-center justify-center shrink-0">
-            <BarChart2 className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Top Language Pair</div>
-            <div className="text-sm font-bold font-mono text-foreground truncate">{stats.topPair}</div>
-          </div>
-        </div>
-
-        <div className="rounded-3xl bg-card p-4 flex items-center gap-3.5 shadow-soft border border-border/70">
-          <div className="size-11 rounded-2xl bg-sky-soft text-sky flex items-center justify-center shrink-0">
-            <FileText className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Total Characters</div>
-            <div className="text-xl font-bold font-mono text-foreground">{stats.totalChars.toLocaleString()}</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Control Toolbar: Search, Language Filter, Export, Batch Actions */}
-      <div className="animate-rise rounded-3xl bg-card p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-soft border border-border/70">
-        {/* Search */}
-        <div className="flex-1 min-w-[220px] flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-muted/60 focus-within:ring-2 focus-within:ring-primary/30 transition-all">
-          <Search className="w-4 h-4 text-muted-foreground shrink-0" />
-          <input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search your translations…"
-            className="flex-1 bg-transparent text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 cursor-pointer"
-            >
-              ×
-            </button>
-          )}
-        </div>
-
-        {/* Language Pair Filter */}
-        {uniquePairs.length > 0 && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Filter className="w-3.5 h-3.5" />
+          {uniquePairs.length > 1 && (
             <select
               value={pairFilter}
               onChange={(e) => setPairFilter(e.target.value)}
-              className="bg-muted border-0 rounded-full px-3 py-2 text-xs font-semibold text-foreground outline-none cursor-pointer"
+              aria-label="Filter by language pair"
+              className="h-11 cursor-pointer rounded-full border border-input bg-card px-4 text-sm text-foreground"
             >
-              <option value="all">All Language Pairs</option>
+              <option value="all">All languages</option>
               {uniquePairs.map((p) => {
                 const [src, tgt] = p.split('-');
                 return (
                   <option key={p} value={p}>
-                    {src.toUpperCase()} → {tgt.toUpperCase()}
+                    {languageName(src)} to {languageName(tgt)}
                   </option>
                 );
               })}
             </select>
-          </div>
-        )}
+          )}
 
-        {/* Export & Action Buttons */}
-        <div className="flex items-center gap-2">
-          {/* Multi-Format Export Dropdown */}
-          <div className="flex items-center rounded-full bg-muted p-1">
-            <span className="text-[11px] font-semibold text-muted-foreground px-2 flex items-center gap-1">
-              <Download className="w-3 h-3 text-primary" /> Export:
-            </span>
+          <div className="flex h-11 items-center gap-0.5 rounded-full bg-card px-1.5" role="group" aria-label="Export history">
+            <Download className="ml-2 mr-1 size-4 text-muted-foreground" aria-hidden />
             {(['csv', 'json', 'txt'] as const).map((fmt) => (
               <button
                 key={fmt}
                 onClick={() => handleExport(fmt)}
-                className="px-2.5 py-1 text-xs rounded-full hover:bg-card text-foreground font-semibold transition-colors cursor-pointer uppercase"
+                className="cursor-pointer rounded-full px-2.5 py-1.5 text-xs font-semibold uppercase text-foreground transition-colors hover:bg-muted"
                 title={`Export as ${fmt.toUpperCase()}`}
               >
                 {fmt}
@@ -381,230 +326,173 @@ export default function HistoryPage() {
             ))}
           </div>
 
-          {/* Clear History Button */}
           {items.length > 0 && (
             <button
               onClick={() => setShowClearModal(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-rose-soft text-rose hover:-translate-y-0.5 transition-all cursor-pointer shadow-2xs"
+              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold text-rose transition-colors hover:bg-rose-soft"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear all</span>
+              <Trash2 className="size-4" />
+              Clear all
             </button>
           )}
         </div>
-      </div>
+      )}
 
-      {/* Batch Selection Banner */}
-      {filtered.length > 0 && (
-        <div className="flex items-center justify-between px-2 text-xs text-slate-500 dark:text-slate-400">
-          <button
-            onClick={toggleSelectAll}
-            className="flex items-center gap-2 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-medium"
-          >
-            {selectedIds.size === filtered.length && filtered.length > 0 ? (
-              <CheckSquare className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-            ) : (
-              <Square className="w-4 h-4 text-slate-400" />
-            )}
-            <span>
-              {selectedIds.size > 0
-                ? `${selectedIds.size} of ${filtered.length} selected`
-                : 'Select All'}
-            </span>
+      {/* Selection */}
+      {filtered.length > 0 && !loading && (
+        <div className="flex min-h-9 items-center justify-between px-1 text-sm text-muted-foreground">
+          <button onClick={toggleSelectAll} className="flex cursor-pointer items-center gap-2 font-medium hover:text-foreground">
+            {allSelected ? <CheckSquare className="size-4.5 text-primary" /> : <Square className="size-4.5" />}
+            {selectedIds.size > 0 ? `${selectedIds.size} of ${filtered.length} selected` : 'Select all'}
           </button>
-
           {selectedIds.size > 0 && (
             <button
               onClick={handleBulkDelete}
               disabled={isDeleting}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-medium hover:bg-rose-700 transition-colors cursor-pointer shadow-xs"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition-[filter] hover:brightness-110 disabled:opacity-60"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete {selectedIds.size} Selected</span>
+              <Trash2 className="size-4" />
+              Delete {selectedIds.size}
             </button>
           )}
         </div>
       )}
 
-      {/* Items List */}
+      {/* List */}
       {loading ? (
-        <LoadingState />
-      ) : filtered.length === 0 ? (
+        <div className="space-y-3" role="status" aria-label="Loading history">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+      ) : loadFailed ? (
         <EmptyState
-          icon={History}
-          title={tab === 'favorites' ? 'No favorite phrases saved' : 'No translation history'}
-          description={
-            tab === 'favorites'
-              ? 'Click the star icon on any translation in your history or translator studio to save it here for fast offline reference.'
-              : 'Your translated phrases and documents will appear here automatically with full offline recovery.'
-          }
+          icon={CloudOff}
+          title="History is not reachable"
+          description="The translation engine is not answering. Start it, then try again. Your saved translations are safe."
+          action={{ label: 'Try again', onClick: loadHistory }}
         />
+      ) : filtered.length === 0 ? (
+        isFiltering ? (
+          <EmptyState
+            icon={Search}
+            title="No matches"
+            description="Nothing in your history fits this search and language filter."
+            action={{
+              label: 'Clear filters',
+              onClick: () => {
+                setSearchQuery('');
+                setPairFilter('all');
+              },
+            }}
+          />
+        ) : tab === 'favorites' ? (
+          <EmptyState
+            icon={Star}
+            title="No starred phrases"
+            description="Star a translation in your history to keep it here for quick reference."
+            action={{ label: 'Show all history', onClick: () => setTab('all') }}
+          />
+        ) : (
+          <EmptyState
+            icon={History}
+            title="No translations yet"
+            description="Everything you translate is saved here automatically."
+            action={{ label: 'Start translating', onClick: () => navigate('/translate') }}
+          />
+        )
       ) : (
-        <div className="space-y-3">
+        <ul className="space-y-2">
           <AnimatePresence>
-            {filtered.map((item) => {
+            {filtered.map((item, i) => {
               const isSelected = selectedIds.has(item.id);
+              const day = dayLabel(item.created_at);
               return (
-                <motion.div
+                <motion.li
                   key={item.id}
-                  layout
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  layout="position"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.35, delay: Math.min(i, 8) * 0.04, ease: [0.16, 1, 0.3, 1] } }}
                   exit={{ opacity: 0, scale: 0.98 }}
-                  className={cn(
-                    'rounded-3xl bg-card p-5 transition-all duration-200 shadow-soft hover:-translate-y-0.5 hover:shadow-glow border border-border/70',
-                    isSelected && 'border-primary ring-2 ring-primary/40 bg-accent/20'
-                  )}
+                  transition={{ duration: 0.2 }}
                 >
-                  <div className="flex items-start gap-3">
-                    {/* Checkbox */}
+                  {day !== (filtered[i - 1] && dayLabel(filtered[i - 1].created_at)) && (
+                    <h2 className="mb-2 mt-5 px-1 text-lg font-bold text-foreground">{day}</h2>
+                  )}
+                  <div className={cn('panel overflow-hidden ring-2 transition-shadow', isSelected ? 'ring-primary' : 'ring-transparent')}>
+                  <div className="flex items-center gap-3 px-4 pt-3 sm:px-5">
                     <button
                       onClick={() => toggleSelectItem(item.id)}
-                      className="mt-1 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 cursor-pointer"
+                      aria-pressed={isSelected}
+                      aria-label="Select translation"
+                      className="-ml-1.5 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-primary"
                     >
-                      {isSelected ? (
-                        <CheckSquare className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                      ) : (
-                        <Square className="w-4 h-4" />
-                      )}
+                      {isSelected ? <CheckSquare className="size-4.5 text-primary" /> : <Square className="size-4.5" />}
                     </button>
-
-                    {/* Content Column */}
-                    <div className="flex-1 min-w-0 space-y-3">
-                      {/* Metadata Row */}
-                      <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <div className="flex items-center gap-2">
-                          <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            <span>{FLAG_MAP[item.source_lang] || '🌐'}</span>
-                            <span className="uppercase">{item.source_lang}</span>
-                            <ArrowRight className="w-3 h-3 text-slate-400" />
-                            <span>{FLAG_MAP[item.target_lang] || '🌐'}</span>
-                            <span className="uppercase">{item.target_lang}</span>
-                          </span>
-
-                          {item.created_at && (
-                            <span className="text-[11px] text-slate-400">
-                              {formatDate(item.created_at)}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Card Actions */}
-                        <div className="flex items-center gap-1">
-                          {/* Open in Translator Button */}
-                          <button
-                            onClick={() => handleOpenInTranslator(item)}
-                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800/60 transition-colors cursor-pointer"
-                            title="Load into Translator Studio"
-                          >
-                            <ArrowUpRight className="w-3.5 h-3.5" />
-                            <span>Open in Studio</span>
-                          </button>
-
-                          {/* Star/Favorite Button */}
-                          <button
-                            onClick={() => handleToggleFavorite(item.id)}
-                            className={cn(
-                              'p-1.5 rounded-lg transition-colors cursor-pointer',
-                              item.is_favorite
-                                ? 'text-amber-500 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100'
-                                : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800'
-                            )}
-                            title={item.is_favorite ? 'Remove from favorites' : 'Add to favorites'}
-                          >
-                            <Star className={cn('w-4 h-4', item.is_favorite && 'fill-amber-400 text-amber-400')} />
-                          </button>
-
-                          {/* Copy Translation */}
-                          <button
-                            onClick={() => handleCopy(item.id, item.target_text)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                            title="Copy translation"
-                          >
-                            {copiedId === item.id ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-                          </button>
-
-                          {/* Delete Item */}
-                          <button
-                            onClick={() => handleDelete(item.id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                            title="Delete this record"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Source & Target Texts */}
-                      <div className="grid md:grid-cols-2 gap-3 text-sm">
-                        <div className="p-4 rounded-2xl bg-muted/40 border border-border/60">
-                          <div className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Source ({item.source_lang})</div>
-                          <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed select-text text-sm">
-                            {item.source_text}
-                          </p>
-                        </div>
-                        <div className="p-4 rounded-2xl bg-accent/30 border border-primary/20">
-                          <div className="text-[10px] font-mono uppercase text-primary mb-1 font-bold">Translation ({item.target_lang})</div>
-                          <p className="text-foreground whitespace-pre-wrap leading-relaxed select-text font-bold text-lg sm:text-xl">
-                            {item.target_text}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 text-sm">
+                      <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                        {languageName(item.source_lang)}
+                        <ArrowRight className="size-3.5 text-muted-foreground" aria-label="to" />
+                        {languageName(item.target_lang)}
+                      </span>
+                      {item.created_at && <span className="text-xs text-muted-foreground">{formatDate(item.created_at)}</span>}
+                    </span>
+                    <span className="-mr-2 flex shrink-0 items-center">
+                      <Tip label="Open in translator">
+                        <button onClick={() => handleOpenInTranslator(item)} className={rowButton} aria-label="Open in translator">
+                          <ArrowUpRight className="size-4.5" />
+                        </button>
+                      </Tip>
+                      <Tip label={item.is_favorite ? 'Remove star' : 'Star'}>
+                        <button
+                          onClick={() => handleToggleFavorite(item.id)}
+                          aria-pressed={item.is_favorite}
+                          className={rowButton}
+                          aria-label={item.is_favorite ? 'Remove star' : 'Star'}
+                        >
+                          <Star
+                              key={String(item.is_favorite)}
+                              className={cn('size-4.5', item.is_favorite && 'animate-in zoom-in-50 fill-primary text-primary')}
+                            />
+                        </button>
+                      </Tip>
+                      <Tip label="Copy translation">
+                        <button onClick={() => handleCopy(item.id, item.target_text)} className={rowButton} aria-label="Copy translation">
+                          {copiedId === item.id ? <Check className="size-4.5 animate-in zoom-in-50 text-mint" /> : <Copy className="size-4.5" />}
+                        </button>
+                      </Tip>
+                      <Tip label="Delete">
+                        <button
+                          onClick={() => handleDelete(item.id)}
+                          className={cn(rowButton, 'hover:bg-rose-soft hover:text-rose')}
+                          aria-label="Delete"
+                        >
+                          <Trash2 className="size-4.5" />
+                        </button>
+                      </Tip>
+                    </span>
                   </div>
-                </motion.div>
+                  <div className="mt-2 grid select-text gap-2 whitespace-pre-wrap p-2 pt-0 text-xl leading-snug md:grid-cols-2">
+                    <p className="px-3 py-3 text-foreground sm:px-4">{item.source_text}</p>
+                    <p className="rounded-xl bg-marigold-soft px-4 py-3 font-semibold text-foreground dark:text-marigold-strong">{item.target_text}</p>
+                  </div>
+                  </div>
+                </motion.li>
               );
             })}
           </AnimatePresence>
-        </div>
+        </ul>
       )}
 
-      {/* Confirmation Modal: Clear All History */}
-      <AnimatePresence>
-        {showClearModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowClearModal(false)} />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="relative w-full max-w-md rounded-3xl bg-card border border-border/70 p-6 shadow-2xl space-y-4"
-            >
-              <div className="flex items-center gap-3 text-rose-600">
-                <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5 text-rose-600" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Clear Entire History?</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">This action cannot be undone.</p>
-                </div>
-              </div>
-
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                All {items.length} saved translations and favorites will be permanently erased from your local database cache.
-              </p>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowClearModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClearAll}
-                  disabled={isDeleting}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer shadow-xs"
-                >
-                  {isDeleting ? 'Clearing...' : 'Yes, Delete Everything'}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-    </motion.div>
+      <ConfirmDialog
+        open={showClearModal}
+        title="Delete all history?"
+        body={`All ${items.length} saved translations, including starred ones, will be permanently deleted. This cannot be undone.`}
+        confirmLabel={isDeleting ? 'Deleting' : 'Delete everything'}
+        busy={isDeleting}
+        onConfirm={handleClearAll}
+        onCancel={() => setShowClearModal(false)}
+      />
+    </div>
   );
 }

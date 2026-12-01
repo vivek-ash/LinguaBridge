@@ -41,7 +41,11 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
-      theme: 'dark',
+      // First visit follows the system; a saved choice always wins.
+      theme:
+        typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light',
       accentTheme: 'teal',
       selectedVoice: '',
       voiceGender: 'auto',

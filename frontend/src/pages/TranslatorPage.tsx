@@ -1,12 +1,10 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   ArrowRightLeft, Copy, Check, Volume2, VolumeX, Trash2, Loader2,
-  Mic, MicOff, Upload, FileText, MessageSquare, Sparkles,
-  Radio, Play, Square, Settings2, Globe,
-  Download, ArrowRight, RefreshCw, Eye, BookOpen, Printer, Layers,
-  Smile, ShieldCheck, CheckCircle2
+  Mic, Upload, FileText, MessageSquare, Square,
+  Download, ArrowRight, BookOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslationStore } from '@/store/useTranslationStore';
@@ -15,8 +13,9 @@ import { useDebounce } from '@/hooks/useDebounce';
 import LanguagePicker from '@/components/translation/LanguagePicker';
 import { translateText, detectLanguage, translateDocument, parseDocument, exportDocument, saveHistory } from '@/lib/api';
 import { copyToClipboard, speakText, stopSpeaking, isSpeaking, cn } from '@/lib/utils';
+import { PageHeader, Segmented, languageName } from '@/components/common/ui';
+import { Tip } from '@/components/common/Tip';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
-import { EmptyState } from '@/components/common/EmptyState';
 
 type Tab = 'text' | 'voice' | 'conversation' | 'documents';
 
@@ -32,64 +31,50 @@ export default function TranslatorPage() {
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={cn("mx-auto transition-all duration-300", activeTab === 'documents' ? "max-w-7xl" : "max-w-6xl")}
-    >
-      {/* Header and Mode Selector */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-        <div className="animate-rise pt-2 pb-2">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground">
-            Translation Studio
-          </h1>
-          <p className="mt-1 text-sm sm:text-base text-muted-foreground">
-            Ultra-fast offline neural translation powered by NLLB-200 with native Punjabi, Hindi, and regional Indic fidelity.
-          </p>
-        </div>
-
-        {/* Tab bar */}
-        <div className="animate-rise inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1.5 shadow-soft border border-border">
-          {tabs.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              onClick={() => setActiveTab(key)}
-              className={cn(
-                'flex shrink-0 items-center gap-2 rounded-full px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer select-none',
-                activeTab === key
-                  ? 'bg-gradient-primary text-primary-foreground shadow-glow font-bold'
-                  : 'text-foreground/75 hover:bg-muted'
-              )}
-            >
-              <Icon className="w-4 h-4" />
-              {label}
-            </button>
-          ))}
-        </div>
+    <div className="mx-auto max-w-6xl">
+      <div className="mb-6">
+        <PageHeader
+          title="Translation Studio"
+          description="Type, talk or drop in a document."
+        >
+          <Segmented
+            label="Translation mode"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={tabs.map(({ key, label, icon }) => ({ value: key, label, icon }))}
+          />
+        </PageHeader>
       </div>
 
       <ErrorBoundary>
-        {activeTab === 'text' && <TextTranslation />}
-        {activeTab === 'voice' && <VoiceTranslation />}
-        {activeTab === 'conversation' && <ConversationMode />}
-        {activeTab === 'documents' && <DocumentTranslation />}
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {activeTab === 'text' && <TextTranslation />}
+          {activeTab === 'voice' && <VoiceTranslation />}
+          {activeTab === 'conversation' && <ConversationMode />}
+          {activeTab === 'documents' && <DocumentTranslation />}
+        </motion.div>
       </ErrorBoundary>
-    </motion.div>
+    </div>
   );
 }
 
 /* ─── QUICK TARGET LANGUAGES (Featuring Punjabi First) ─────────────────── */
 const QUICK_LANGS = [
-  { code: 'pa', label: 'ਪੰਜਾਬੀ (Punjabi)', flag: '🇮🇳', tone: 'bg-violet-soft text-violet' },
-  { code: 'hi', label: 'हिन्दी (Hindi)', flag: '🇮🇳', tone: 'bg-sun-soft text-primary' },
-  { code: 'en', label: 'English', flag: '🇬🇧', tone: 'bg-mint-soft text-mint' },
-  { code: 'es', label: 'Spanish', flag: '🇪🇸', tone: 'bg-rose-soft text-rose' },
-  { code: 'fr', label: 'French', flag: '🇫🇷', tone: 'bg-sky-soft text-sky' },
-  { code: 'de', label: 'German', flag: '🇩🇪', tone: 'bg-muted text-muted-foreground' },
-  { code: 'ta', label: 'Tamil', flag: '🇮🇳', tone: 'bg-violet-soft text-violet' },
-  { code: 'bn', label: 'Bengali', flag: '🇧🇩', tone: 'bg-sun-soft text-primary' },
-  { code: 'ar', label: 'Arabic', flag: '🇸🇦', tone: 'bg-rose-soft text-rose' },
-  { code: 'ja', label: 'Japanese', flag: '🇯🇵', tone: 'bg-sky-soft text-sky' },
+  { code: 'pa', label: 'ਪੰਜਾਬੀ' },
+  { code: 'hi', label: 'हिन्दी' },
+  { code: 'en', label: 'English' },
+  { code: 'es', label: 'Spanish' },
+  { code: 'fr', label: 'French' },
+  { code: 'de', label: 'German' },
+  { code: 'ta', label: 'Tamil' },
+  { code: 'bn', label: 'Bengali' },
+  { code: 'ar', label: 'Arabic' },
+  { code: 'ja', label: 'Japanese' },
 ];
 
 /* ─── TEXT TRANSLATION ────────────────────────────────────────────────── */
@@ -190,238 +175,181 @@ function TextTranslation() {
     });
   };
 
+  const isRtl = (code: string) => ['ar', 'ur', 'he', 'fa'].includes(code);
+  const iconButton =
+    'grid size-10 shrink-0 cursor-pointer place-items-center rounded-full opacity-80 transition-[background-color,opacity] hover:bg-foreground/10 hover:opacity-100 active:scale-[0.96]';
+
   return (
     <div className="space-y-4">
-      {/* Tone & Toolbar Options */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1 mb-2">
-        {/* Human Tone Controls */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-1 rounded-full bg-card border border-border shadow-soft text-xs">
-            <span className="text-muted-foreground px-3 font-semibold">Tone:</span>
-            {(['neutral', 'formal', 'casual'] as const).map((tMode) => (
-              <button
-                key={tMode}
-                onClick={() => store.setTone(tMode)}
-                className={cn(
-                  'px-3.5 py-1.5 rounded-full font-semibold transition-all capitalize cursor-pointer text-xs',
-                  store.tone === tMode
-                    ? 'bg-violet text-white shadow-soft'
-                    : 'text-muted-foreground hover:bg-muted'
-                )}
-              >
-                {tMode === 'neutral' ? 'Natural' : tMode === 'formal' ? 'Formal (ਤੁਸੀਂ / आप)' : 'Casual (ਤੂੰ / तुम)'}
-              </button>
-            ))}
+      {/* Workbench: one surface, two panes */}
+      <div className="relative grid overflow-hidden panel ring-2 ring-transparent transition-shadow focus-within:ring-primary/50 md:grid-cols-2">
+        {/* Source */}
+        <div className="flex min-h-[260px] flex-col md:min-h-[clamp(320px,calc(100dvh-23rem),640px)]">
+          <div className="flex min-h-16 items-center justify-between gap-3 px-4 sm:px-5 md:pr-10">
+            <LanguagePicker
+              value={store.sourceLang}
+              onChange={store.setSourceLang}
+              showAutoDetect
+              detectedLang={store.detectedLang}
+              confidence={store.confidence}
+            />
+            {store.sourceText && (
+              <div className="flex items-center">
+                <Tip label="Listen to original">
+                  <button onClick={handleSpeakSource} className={iconButton} aria-label="Listen to original">
+                    {isSpeakingSource ? <VolumeX className="size-4.5" /> : <Volume2 className="size-4.5" />}
+                  </button>
+                </Tip>
+                <Tip label="Clear text">
+                  <button onClick={store.clear} className={iconButton} aria-label="Clear text">
+                    <Trash2 className="size-4.5" />
+                  </button>
+                </Tip>
+              </div>
+            )}
           </div>
 
-          {/* Detected Human Tone Badge */}
-          {store.detectedTone && store.detectedTone !== 'neutral' && (
-            <span className={cn(
-              "px-3.5 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 animate-rise",
-              store.detectedTone === 'formal'
-                ? "bg-mint-soft text-mint border-mint/30"
-                : "bg-sun-soft text-primary border-sun/30"
-            )}>
-              <span>{store.detectedTone === 'formal' ? '👔 Detected: Respectful / Formal' : '💬 Detected: Friendly / Casual'}</span>
+          <textarea
+            value={store.sourceText}
+            onChange={(e) => store.setSourceText(e.target.value)}
+            placeholder={t('translator.sourcePlaceholder')}
+            className="w-full flex-1 resize-none bg-transparent px-5 py-3 text-2xl font-medium leading-snug text-foreground outline-none placeholder:text-muted-foreground sm:text-3xl sm:leading-snug"
+            dir={isRtl(store.sourceLang) ? 'rtl' : 'ltr'}
+            aria-label="Source text"
+          />
+
+          <div className="flex min-h-12 items-center px-5 pb-2 text-sm text-muted-foreground">
+            <span className={cn('tabular-nums', store.sourceText.length > 5000 && 'font-semibold text-destructive')}>
+              {store.sourceText.length.toLocaleString()} / 5,000
             </span>
-          )}
+          </div>
         </div>
 
-        {/* Quick Target Language Bar */}
-        <div className="hidden lg:flex items-center gap-2 overflow-x-auto py-1">
+        {/* Swap: sits on the seam between the panes */}
+        <div className="relative z-10 flex h-0 items-center justify-center md:absolute md:left-1/2 md:top-8 md:h-auto md:-translate-x-1/2 md:-translate-y-1/2">
+          <button
+            onClick={store.swapLanguages}
+            className="group grid size-11 cursor-pointer place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:text-primary active:scale-[0.96]"
+            aria-label="Swap languages"
+            title="Swap source and target languages"
+          >
+            <ArrowRightLeft className="size-4.5 rotate-90 transition-transform duration-300 group-hover:rotate-[270deg] md:rotate-0 md:group-hover:rotate-180" />
+          </button>
+        </div>
+
+        {/* Target */}
+        <div className="flex min-h-[260px] flex-col reply md:min-h-[clamp(320px,calc(100dvh-23rem),640px)]">
+          <div className="flex min-h-16 items-center justify-between gap-3 px-4 pt-2 sm:px-5 md:pl-10 md:pt-0">
+            <LanguagePicker value={store.targetLang} onChange={store.setTargetLang} />
+            {store.targetText && (
+              <div className="flex items-center">
+                <Tip label="Listen to translation">
+                  <button onClick={handleSpeakTarget} className={iconButton} aria-label="Listen to translation">
+                    {isSpeakingTarget ? <VolumeX className="size-4.5" /> : <Volume2 className="size-4.5" />}
+                  </button>
+                </Tip>
+                <Tip label="Copy translation">
+                  <button onClick={handleCopy} className={iconButton} aria-label="Copy translation">
+                    {copied ? <Check className="size-4.5 animate-in zoom-in-50" /> : <Copy className="size-4.5" />}
+                  </button>
+                </Tip>
+              </div>
+            )}
+          </div>
+
+          <div
+            className="flex-1 select-text whitespace-pre-wrap px-5 py-3 text-2xl font-semibold leading-snug sm:text-3xl sm:leading-snug md:pl-10"
+            dir={isRtl(store.targetLang) ? 'rtl' : 'ltr'}
+            aria-live="polite"
+            aria-busy={store.isTranslating}
+          >
+            {store.isTranslating && !store.targetText ? (
+              <div className="space-y-3 pt-2" aria-hidden>
+                <div className="h-6 w-4/5 animate-pulse rounded-full bg-current opacity-20" />
+                <div className="h-6 w-full animate-pulse rounded-full bg-current opacity-20" />
+                <div className="h-6 w-2/3 animate-pulse rounded-full bg-current opacity-20" />
+              </div>
+            ) : store.error ? (
+              <div role="alert" className="rounded-xl bg-rose-soft p-4 text-sm font-medium leading-relaxed text-rose">
+                <p className="font-bold">Could not translate</p>
+                <p className="mt-1 font-normal">{store.error}</p>
+              </div>
+            ) : store.targetText ? (
+              <motion.p
+                key={store.targetText}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: store.isTranslating ? 0.5 : 1, y: 0 }}
+                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              >
+                {store.targetText}
+              </motion.p>
+            ) : (
+              <p className="select-none font-medium opacity-75">{t('translator.targetPlaceholder')}</p>
+            )}
+          </div>
+
+          <div className="flex min-h-12 flex-wrap items-center gap-x-4 px-5 pb-2 text-sm md:pl-10">
+            {store.isTranslating ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Loader2 className="size-3.5 animate-spin" /> Translating
+              </span>
+            ) : (
+              store.targetText && (
+                <>
+                  {store.latencyMs !== null && <span className="tabular-nums">{Math.round(store.latencyMs)} ms</span>}
+                  {store.detectedTone && store.detectedTone !== 'neutral' && (
+                    <span>Detected tone: {store.detectedTone === 'formal' ? 'respectful' : 'friendly'}</span>
+                  )}
+                </>
+              )
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Tone and quick targets */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <Segmented
+          label="Tone"
+          size="sm"
+          value={store.tone}
+          onChange={store.setTone}
+          options={[
+            { value: 'neutral', label: 'Natural' },
+            { value: 'formal', label: 'Formal (ਤੁਸੀਂ / आप)' },
+            { value: 'casual', label: 'Casual (ਤੂੰ / तुम)' },
+          ]}
+          className="self-start"
+        />
+        <div className="flex max-w-full items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] lg:pb-0" role="group" aria-label="Quick target languages">
           {QUICK_LANGS.slice(0, 6).map((l) => (
             <button
               key={l.code}
               onClick={() => store.setTargetLang(l.code)}
+              aria-pressed={store.targetLang === l.code}
               className={cn(
-                'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer shadow-soft hover:-translate-y-0.5',
-                l.tone,
-                store.targetLang === l.code ? 'ring-2 ring-current ring-offset-2 ring-offset-background' : ''
+                'shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors active:scale-[0.98]',
+                store.targetLang === l.code
+                  ? 'border-primary bg-accent text-accent-foreground'
+                  : 'border-transparent bg-card text-foreground hover:border-foreground/30'
               )}
             >
-              <span>{l.label}</span>
+              {l.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Main Studio Translation Cards */}
-      <div className="relative">
-        <div className="grid md:grid-cols-2 gap-5">
-          {/* Source Panel */}
-          <div className="rounded-3xl bg-card p-6 shadow-soft transition-shadow focus-within:shadow-glow flex flex-col relative min-h-[320px] border border-border">
-            {/* Header */}
-            <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-border/70">
-              <div className="w-48 sm:w-56">
-                <LanguagePicker
-                  value={store.sourceLang}
-                  onChange={store.setSourceLang}
-                  showAutoDetect
-                  detectedLang={store.detectedLang}
-                  confidence={store.confidence}
-                />
-              </div>
-
-              {store.sourceText && (
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={handleSpeakSource}
-                    className="size-9 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    title="Listen to original"
-                  >
-                    <Volume2 className="size-4" />
-                  </button>
-                  <button
-                    onClick={store.clear}
-                    className="size-9 rounded-full hover:bg-rose-soft text-muted-foreground hover:text-rose transition-colors flex items-center justify-center cursor-pointer"
-                    title="Clear text"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Source Textarea */}
-            <textarea
-              value={store.sourceText}
-              onChange={(e) => store.setSourceText(e.target.value)}
-              placeholder="Type or paste something…"
-              className="flex-1 min-h-[190px] bg-transparent resize-none outline-none text-xl sm:text-2xl lg:text-3xl font-medium leading-relaxed placeholder:text-muted-foreground/60 text-foreground"
-              dir={['ar', 'ur', 'he', 'fa'].includes(store.sourceLang) ? 'rtl' : 'ltr'}
-              aria-label="Source text"
-            />
-
-            {/* Bottom Actions Bar */}
-            <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/70 text-xs">
-              <span className="text-xs text-muted-foreground">
-                {store.sourceText.length}/5000
-              </span>
-
-              {store.detectedLang && store.sourceLang === 'auto' && (
-                <span className="text-xs font-semibold text-primary bg-sun-soft px-3 py-1 rounded-full border border-sun/30">
-                  Detected: <strong className="uppercase">{store.detectedLang}</strong>
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Target Panel */}
-          <div className="rounded-3xl bg-card p-6 shadow-soft flex flex-col relative min-h-[320px] border border-border">
-            {/* Header */}
-            <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-border/70">
-              <div className="w-48 sm:w-56">
-                <LanguagePicker value={store.targetLang} onChange={store.setTargetLang} />
-              </div>
-
-              <div className="flex items-center gap-2">
-                {store.isTranslating && (
-                  <div className="flex items-center gap-1.5 text-primary text-xs px-3 py-1 rounded-full bg-sun-soft border border-sun/30">
-                    <Loader2 className="size-3.5 animate-spin" />
-                    <span>Translating…</span>
-                  </div>
-                )}
-                {store.latencyMs !== null && !store.isTranslating && (
-                  <span className="text-[11px] font-mono text-mint bg-mint-soft px-2.5 py-0.5 rounded-full border border-mint/30 flex items-center gap-1">
-                    <span>⚡</span> {Math.round(store.latencyMs)}ms
-                  </span>
-                )}
-                {store.targetText && (
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={handleSpeakTarget}
-                      className="size-9 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                      title="Listen to translation"
-                    >
-                      <Volume2 className="size-4" />
-                    </button>
-                    <button
-                      onClick={handleCopy}
-                      className="size-9 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                      title="Copy translated text"
-                    >
-                      {copied ? <Check className="size-4 text-mint" /> : <Copy className="size-4" />}
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Target Output Area */}
-            <div
-              className="flex-1 min-h-[190px] text-xl sm:text-2xl lg:text-3xl font-medium leading-relaxed select-text whitespace-pre-wrap text-foreground"
-              dir={['ar', 'ur', 'he', 'fa'].includes(store.targetLang) ? 'rtl' : 'ltr'}
-            >
-              {store.isTranslating && !store.targetText ? (
-                <div className="space-y-3 pt-3">
-                  <div className="h-6 w-4/5 rounded-full bg-muted animate-pulse" />
-                  <div className="h-6 w-full rounded-full bg-muted animate-pulse" />
-                  <div className="h-6 w-2/3 rounded-full bg-muted animate-pulse" />
-                </div>
-              ) : store.error ? (
-                <div className="p-4 rounded-2xl bg-rose-soft border border-rose/30 text-rose text-sm">
-                  {store.error}
-                </div>
-              ) : store.targetText ? (
-                <p className="select-text whitespace-pre-wrap">{store.targetText}</p>
-              ) : (
-                <p className="text-muted-foreground/60 italic select-none">
-                  {t('translator.targetPlaceholder') || 'Translation appears here…'}
-                </p>
-              )}
-            </div>
-
-            {/* Bottom Actions Bar */}
-            <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/70 text-xs">
-              <span className="text-xs text-muted-foreground">
-                {store.targetText ? `${store.targetText.length} chars` : ''}
-              </span>
-
-              {store.targetText && !store.isTranslating && (
-                <span className="animate-rise inline-flex items-center gap-1.5 rounded-full bg-mint-soft px-3 py-1.5 text-xs font-semibold text-mint">
-                  <CheckCircle2 className="size-4" /> Translation ready
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Central Floating Swap Button (Desktop) */}
-        <button
-          onClick={store.swapLanguages}
-          className="hidden md:grid absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 size-14 place-items-center rounded-full bg-card border border-border text-foreground hover:text-primary hover:scale-110 active:scale-95 transition-all shadow-soft cursor-pointer group"
-          aria-label="Swap languages"
-          title="Swap source and target languages"
-        >
-          <ArrowRightLeft className="size-5 group-hover:rotate-180 transition-transform duration-500 text-primary" />
-        </button>
-
-        {/* Mobile Swap Button */}
-        <div className="flex md:hidden justify-center my-3">
-          <button
-            onClick={store.swapLanguages}
-            className="flex items-center gap-2 px-5 py-2 rounded-full bg-card border border-border text-xs font-semibold text-foreground shadow-soft cursor-pointer"
-            aria-label="Swap languages"
-          >
-            <ArrowRightLeft className="size-4 rotate-90 text-primary" />
-            <span>Swap Languages</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Alternatives Strip */}
+      {/* Alternatives */}
       {store.alternatives.length > 0 && (
-        <div className="p-4 rounded-2xl app-card space-y-2">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-            <span>Alternative Neural Translations:</span>
-          </p>
-          <div className="flex flex-wrap gap-2">
+        <div className="animate-rise panel p-5">
+          <h2 className="text-sm font-bold text-foreground">Other ways to say it</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
             {store.alternatives.map((alt, i) => (
               <button
                 key={i}
                 onClick={() => store.setTargetText(alt)}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-slate-700 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 border border-slate-200 dark:border-slate-700/60 text-xs transition-all text-left cursor-pointer"
+                className="cursor-pointer rounded-xl bg-muted px-4 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
               >
                 {alt}
               </button>
@@ -698,231 +626,154 @@ function VoiceTranslation() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
-      {/* Top Bar: Language Selectors & Swap */}
-      <div className="app-card p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 relative z-50">
-        <div className="flex-1 min-w-[200px]">
-          <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5 flex items-center gap-1.5">
-            <Mic className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-            Spoken Language (Input)
-          </label>
-          <LanguagePicker
-            value={sourceLang}
-            onChange={(code) => {
-              setSourceLang(code);
-              setDetectedLang(null);
-            }}
-            showAutoDetect={true}
-            detectedLang={detectedLang}
-            confidence={detectedConfidence}
-          />
+    <div className="space-y-4">
+      <div className="relative grid gap-4 lg:grid-cols-2">
+        {/* What you say */}
+        <div className="flex min-h-[420px] flex-col rounded-3xl bg-primary-surface p-5 text-primary-surface-foreground sm:p-7 lg:min-h-[clamp(400px,calc(100dvh-20rem),640px)]">
+          <div>
+            <span className="mb-2 block text-base font-semibold">You speak</span>
+            <LanguagePicker
+              value={sourceLang}
+              onChange={(code) => {
+                setSourceLang(code);
+                setDetectedLang(null);
+              }}
+              showAutoDetect={true}
+              detectedLang={detectedLang}
+              confidence={detectedConfidence}
+            />
+          </div>
+
+          <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+            <button
+              onClick={isRecording ? stopListening : startListening}
+              disabled={isTranslating}
+              className={cn(
+                'grid size-32 cursor-pointer place-items-center rounded-full bg-primary-surface-foreground text-primary-surface transition-transform hover:scale-[1.04] active:scale-95 sm:size-36',
+                isTranslating && 'cursor-wait opacity-80',
+                isRecording && 'mic-live'
+              )}
+              aria-label={isRecording ? 'Stop recording' : 'Start speaking'}
+            >
+              {isTranslating ? (
+                <Loader2 className="size-12 animate-spin" />
+              ) : isRecording ? (
+                <Square className="size-11 fill-current" />
+              ) : isSpeakingState ? (
+                <Volume2 className="size-12" />
+              ) : (
+                <Mic className="size-12" strokeWidth={1.75} />
+              )}
+            </button>
+
+            <p className="mt-6 max-w-[26ch] text-xl font-semibold leading-snug" role="status">
+              {statusMessage}
+            </p>
+
+            {/* Equalizer: only while audio is moving in either direction */}
+            <div className="mt-3 flex h-8 items-center gap-1" aria-hidden>
+              {(isRecording || isSpeakingState) &&
+                Array.from({ length: 20 }).map((_, i) => (
+                  <span key={i} className={cn(`soundwave-bar-${(i % 4) + 1}`, 'w-1 rounded-full bg-current')} />
+                ))}
+            </div>
+            {interimText && <p className="mt-2 max-w-lg text-lg">{interimText}...</p>}
+          </div>
+
+          {transcript && (
+            <div>
+              <p className="text-sm font-semibold">
+                You said{detectedLang ? ` (${languageName(detectedLang)})` : ''}
+              </p>
+              <p className="mt-1 text-xl font-semibold leading-snug">{transcript}</p>
+            </div>
+          )}
         </div>
 
         <button
           onClick={swapVoiceLanguages}
-          className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 mt-5 cursor-pointer shadow-xs"
+          className="absolute left-1/2 top-1/2 z-10 hidden size-12 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-card text-foreground shadow-float transition-colors hover:text-primary active:scale-[0.96] lg:grid"
           title="Swap languages"
           aria-label="Swap languages"
         >
-          <ArrowRightLeft className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+          <ArrowRightLeft className="size-5" />
         </button>
 
-        <div className="flex-1 min-w-[200px]">
-          <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5 flex items-center gap-1.5">
-            <Volume2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-            Target Spoken Output
-          </label>
-          <LanguagePicker
-            value={targetLang}
-            onChange={setTargetLang}
-            showAutoDetect={false}
-            align="right"
-          />
-        </div>
-      </div>
-
-      {/* Voice Controls Toolbar */}
-      <div className="app-card px-4 py-3 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Cadence:</span>
-          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+        {/* What they hear */}
+        <div className="reply flex min-h-[300px] flex-col rounded-3xl p-5 sm:p-7">
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <span className="mb-2 block text-base font-semibold">They hear</span>
+              <LanguagePicker value={targetLang} onChange={setTargetLang} showAutoDetect={false} />
+            </div>
             <button
-              onClick={() => setToneMode('indian')}
-              className={cn(
-                'px-3 py-1 rounded-md transition-all font-medium flex items-center gap-1 cursor-pointer',
-                toneMode === 'indian'
-                  ? 'bg-teal-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              )}
+              onClick={swapVoiceLanguages}
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-card text-foreground active:scale-[0.96] lg:hidden"
+              aria-label="Swap languages"
             >
-              🇮🇳 Natural Indian Tone
-            </button>
-            <button
-              onClick={() => setToneMode('native')}
-              className={cn(
-                'px-3 py-1 rounded-md transition-all font-medium flex items-center gap-1 cursor-pointer',
-                toneMode === 'native'
-                  ? 'bg-teal-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              )}
-            >
-              🌐 Global Accent
+              <ArrowRightLeft className="size-4.5 rotate-90" />
             </button>
           </div>
-        </div>
 
-        <label className="flex items-center gap-2 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={autoSpeak}
-            onChange={(e) => setAutoSpeak(e.target.checked)}
-            className="w-4 h-4 rounded text-teal-600 border-slate-300 dark:border-slate-700 accent-teal-600"
-          />
-          <span className="text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1">
-            <Volume2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-            Auto-Speak Voice Translation
-          </span>
-        </label>
-      </div>
-
-      {/* Interactive Microphone Stage */}
-      <div className="app-card p-8 flex flex-col items-center relative overflow-hidden text-center">
-        {/* Pulsing rings when recording */}
-        {isRecording && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-48 h-48 rounded-full bg-rose-500/10 animate-ping" />
-          </div>
-        )}
-
-        {/* Big Mic Button */}
-        <div className="relative mb-5 z-10">
-          <button
-            onClick={isRecording ? stopListening : startListening}
-            disabled={isTranslating}
-            className={cn(
-              'relative z-10 size-28 sm:size-32 rounded-full flex flex-col items-center justify-center transition-all cursor-pointer active:scale-95',
-              isRecording
-                ? 'bg-gradient-primary text-primary-foreground shadow-glow animate-pulse-ring ring-4 ring-primary/40'
-                : isSpeakingState
-                ? 'bg-gradient-primary text-primary-foreground shadow-glow animate-pulse ring-4 ring-primary/40'
-                : isTranslating
-                ? 'bg-muted text-muted-foreground cursor-wait'
-                : 'bg-gradient-primary text-primary-foreground hover:scale-105 shadow-glow'
-            )}
-            aria-label={isRecording ? 'Stop recording' : 'Start speaking'}
-          >
-            {isTranslating ? (
-              <Loader2 className="size-8 animate-spin" />
-            ) : isRecording ? (
-              <MicOff className="size-8" />
-            ) : isSpeakingState ? (
-              <Volume2 className="size-8" />
+          <div className="flex flex-1 flex-col justify-center py-6">
+            {translatedText ? (
+              <motion.p
+                key={translatedText}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                className="text-3xl font-bold leading-snug sm:text-4xl sm:leading-snug"
+              >
+                {translatedText}
+              </motion.p>
             ) : (
-              <Mic className="size-8" />
+              <p className="max-w-[22ch] text-2xl font-semibold leading-snug opacity-75 sm:text-3xl sm:leading-snug">
+                Your words in {languageName(targetLang)} will appear here.
+              </p>
             )}
-            <span className="text-[10px] font-bold mt-1 uppercase tracking-wider">
-              {isTranslating ? 'Translating' : isRecording ? 'Stop' : isSpeakingState ? 'Speaking' : 'Speak'}
-            </span>
-          </button>
+          </div>
+
+          {translatedText && (
+            <div className="flex items-center justify-between gap-3">
+              <button
+                onClick={handleTogglePlayTranslation}
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-card px-5 text-base font-semibold text-foreground transition-colors hover:text-primary active:scale-[0.98]"
+              >
+                {isSpeakingState ? <Square className="size-4 fill-current" /> : <Volume2 className="size-4.5" />}
+                {isSpeakingState ? 'Stop' : 'Listen again'}
+              </button>
+              {latencyMs && <span className="text-sm tabular-nums">{latencyMs} ms</span>}
+            </div>
+          )}
         </div>
+      </div>
 
-        {/* Status Message */}
-        <p className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
-          {isRecording && <span className="size-2.5 rounded-full bg-primary animate-ping" />}
-          {isSpeakingState && <span className="size-2.5 rounded-full bg-mint animate-pulse" />}
-          {statusMessage}
-        </p>
-
-        {/* Soundwave Frequency Visualizer */}
-        {(isRecording || isSpeakingState) && (
-          <div className="flex items-center gap-1.5 h-12 mb-4 px-6 py-2 rounded-full bg-card shadow-soft border border-border" aria-hidden>
-            {Array.from({ length: 18 }).map((_, i) => (
-              <div
-                key={i}
-                style={{
-                  height: `${25 + ((i * 37) % 55)}%`,
-                  animationDuration: `${0.6 + (i % 4) * 0.2}s`,
-                }}
-                className={cn('w-1.5 rounded-full bg-primary animate-float', isRecording ? 'bg-primary' : 'bg-mint')}
-              />
-            ))}
+      <div className="panel">
+        {/* Options */}
+        <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm font-semibold text-foreground">Voice</span>
+            <Segmented
+              label="Voice cadence"
+              size="sm"
+              value={toneMode}
+              onChange={setToneMode}
+              options={[
+                { value: 'indian', label: 'Indian cadence' },
+                { value: 'native', label: 'Global accent' },
+              ]}
+            />
           </div>
-        )}
-
-        {/* Interim Streaming Words */}
-        {interimText && (
-          <div className="w-full max-w-lg p-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 text-sm text-center mb-4 italic">
-            "{interimText}..."
-          </div>
-        )}
-
-        {/* Results Display */}
-        {(transcript || translatedText) && (
-          <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 text-left">
-            {/* Original Spoken Text Card */}
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                    <Mic className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-                    Spoken Speech
-                  </span>
-                  {detectedLang && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                      {detectedLang.toUpperCase()}
-                    </span>
-                  )}
-                </div>
-                <p className="text-slate-900 dark:text-slate-100 text-sm leading-relaxed min-h-[50px] font-medium">
-                  {transcript || '...'}
-                </p>
-              </div>
-            </div>
-
-            {/* Translated Voice Card */}
-            <div className="p-4 rounded-xl border border-teal-200 dark:border-teal-800/60 bg-teal-50/30 dark:bg-teal-950/20 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-semibold text-teal-700 dark:text-teal-300 flex items-center gap-1">
-                    <Volume2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-                    Translated Speech ({targetLang.toUpperCase()})
-                  </span>
-                  {latencyMs && (
-                    <span className="text-[10px] text-slate-500 font-mono">{latencyMs}ms</span>
-                  )}
-                </div>
-                <p className="text-slate-900 dark:text-slate-100 text-base font-semibold leading-relaxed min-h-[50px]">
-                  {translatedText || '...'}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 pt-2 border-t border-teal-100 dark:border-teal-900/40">
-                <button
-                  onClick={handleTogglePlayTranslation}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white flex items-center gap-2 transition-all cursor-pointer shadow-xs"
-                >
-                  {isSpeakingState ? (
-                    <>
-                      <Square className="w-3.5 h-3.5 fill-current" />
-                      <span>Stop Voice</span>
-                      <div className="flex items-center gap-0.5 ml-1">
-                        <span className="soundwave-bar-1 w-1 bg-white rounded-full" />
-                        <span className="soundwave-bar-2 w-1 bg-white rounded-full" />
-                        <span className="soundwave-bar-3 w-1 bg-white rounded-full" />
-                        <span className="soundwave-bar-4 w-1 bg-white rounded-full" />
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <Volume2 className="w-3.5 h-3.5" />
-                      <span>Listen Again</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+          <label className="flex cursor-pointer select-none items-center gap-2.5 text-sm font-semibold text-foreground">
+            <input
+              type="checkbox"
+              checked={autoSpeak}
+              onChange={(e) => setAutoSpeak(e.target.checked)}
+              className="size-4 cursor-pointer accent-primary"
+            />
+            Speak translations automatically
+          </label>
+        </div>
       </div>
     </div>
   );
@@ -977,7 +828,7 @@ function ConversationMode() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, interimChat]);
 
   const handleTogglePlayMessage = (idx: number, translatedText: string, targetLang: string, side: 'left' | 'right') => {
@@ -1154,316 +1005,167 @@ function ConversationMode() {
     }
   };
 
-  return (
-    <div className="max-w-3xl mx-auto space-y-4">
-      {/* Header */}
-      <div className="app-card p-4 rounded-2xl flex items-center justify-between gap-4 relative z-50">
-        <div className="flex-1">
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <span className="w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-[11px] flex items-center justify-center">
-              A
-            </span>
-            <span className="text-xs font-bold text-slate-900 dark:text-slate-100">Speaker A</span>
-          </div>
-          <LanguagePicker value={leftLang} onChange={setLeftLang} showAutoDetect={false} />
-        </div>
+  const speakers = [
+    {
+      side: 'left' as const, name: 'Speaker A', initial: 'A', lang: leftLang, setLang: setLeftLang,
+      gender: speakerAGender, setGender: setSpeakerAGender, persona: speakerAPersona, setPersona: setSpeakerAPersona,
+      badge: 'bg-marigold text-marigold-foreground', button: 'bg-marigold text-marigold-foreground', genders: ['female', 'male', 'auto'],
+    },
+    {
+      side: 'right' as const, name: 'Speaker B', initial: 'B', lang: rightLang, setLang: setRightLang,
+      gender: speakerBGender, setGender: setSpeakerBGender, persona: speakerBPersona, setPersona: setSpeakerBPersona,
+      badge: 'bg-primary-surface text-primary-surface-foreground', button: 'bg-primary-surface text-primary-surface-foreground', genders: ['male', 'female', 'auto'],
+    },
+  ];
+  const selectClass =
+    'h-9 min-w-0 flex-1 cursor-pointer rounded-lg border border-input bg-card px-2.5 text-sm text-foreground';
+  const genderLabels: Record<string, string> = { female: 'Female', male: 'Male', auto: 'Auto' };
 
+  return (
+    <div className="space-y-4">
+      {/* Speakers */}
+      <div className="relative grid gap-3 md:grid-cols-2 md:gap-4">
+        {speakers.map((s, i) => (
+          <div key={s.side} className={cn('space-y-4 rounded-3xl p-5', i === 0 ? 'bg-marigold-soft md:pr-10' : 'bg-accent md:pl-10')}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="flex items-center gap-2.5 text-sm font-bold text-foreground">
+                <span className={cn('grid size-8 place-items-center rounded-full text-sm', s.badge)}>{s.initial}</span>
+                {s.name}
+              </span>
+              <LanguagePicker value={s.lang} onChange={s.setLang} showAutoDetect={false} align={i === 1 ? 'right' : undefined} />
+            </div>
+            <div className="flex gap-2">
+              <select value={s.gender} onChange={(e) => s.setGender(e.target.value as any)} className={selectClass} aria-label={`${s.name} voice gender`}>
+                {s.genders.map((g) => (
+                  <option key={g} value={g}>{genderLabels[g]}</option>
+                ))}
+              </select>
+              <select value={s.persona} onChange={(e) => s.setPersona(e.target.value as any)} className={selectClass} aria-label={`${s.name} vocal age`}>
+                <option value="standard">Natural</option>
+                <option value="young">Young</option>
+                <option value="mature">Mature</option>
+              </select>
+            </div>
+          </div>
+        ))}
         <button
           onClick={() => {
             const temp = leftLang;
             setLeftLang(rightLang);
             setRightLang(temp);
           }}
-          className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-teal-600 dark:text-teal-400 mt-5 hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-xs"
-          title="Swap Speakers"
+          className="absolute left-1/2 top-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-card text-foreground shadow-float transition-colors hover:text-primary active:scale-[0.96]"
+          title="Swap speakers"
+          aria-label="Swap speaker languages"
         >
-          <ArrowRightLeft className="w-4 h-4" />
+          <ArrowRightLeft className="size-4.5 rotate-90 md:rotate-0" />
         </button>
-
-        <div className="flex-1">
-          <div className="flex items-center gap-1.5 mb-1.5 justify-end">
-            <span className="text-xs font-bold text-slate-900 dark:text-slate-100">Speaker B</span>
-            <span className="w-5 h-5 rounded-full bg-teal-600 text-white font-bold text-[11px] flex items-center justify-center">
-              B
-            </span>
-          </div>
-          <LanguagePicker value={rightLang} onChange={setRightLang} showAutoDetect={false} align="right" />
-        </div>
       </div>
 
-      {/* Modern Tone & Voice Control Strip */}
-      <div className="app-card p-3.5 rounded-2xl space-y-3">
-        {/* Row 1: Tone Selector */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs pb-2 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
-            <Sparkles className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-            <span>Tone Modulation:</span>
-          </div>
-          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800/80 p-0.5 border border-slate-200 dark:border-slate-700">
-            {[
-              { id: 'auto', label: '⚡ Auto' },
-              { id: 'indian', label: '🇮🇳 Indian' },
-              { id: 'casual', label: '🤝 Casual' },
-              { id: 'formal', label: '👔 Formal' },
-              { id: 'natural', label: '⚖️ Natural' },
-            ].map(({ id, label }) => (
-              <button
-                key={id}
-                onClick={() => setConversationTone(id as any)}
-                className={cn(
-                  'px-2.5 py-1 rounded-lg transition-all font-medium cursor-pointer text-xs',
-                  conversationTone === id
-                    ? 'bg-teal-600 text-white shadow-xs font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+      {/* Conversation */}
+      <div className="overflow-hidden panel">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-1 pt-4">
+          <span className="text-lg font-bold text-foreground">Conversation</span>
+          <Segmented
+            label="Tone"
+            size="sm"
+            value={conversationTone}
+            onChange={(v) => setConversationTone(v as any)}
+            options={[
+              { value: 'auto', label: 'Auto' },
+              { value: 'indian', label: 'Indian' },
+              { value: 'casual', label: 'Casual' },
+              { value: 'formal', label: 'Formal' },
+              { value: 'natural', label: 'Natural' },
+            ]}
+          />
         </div>
 
-        {/* Row 2: Speaker A & Speaker B Voice Profiles */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          {/* Speaker A Profile */}
-          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-[10px] flex items-center justify-center shrink-0">
-                A
-              </span>
-              <span className="font-bold text-slate-700 dark:text-slate-300 text-[11px]">Speaker A:</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <select
-                value={speakerAGender}
-                onChange={(e) => setSpeakerAGender(e.target.value as any)}
-                className="p-1 px-1.5 text-[11px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-medium cursor-pointer"
-                title="Speaker A Gender"
-              >
-                <option value="female">👩 Female</option>
-                <option value="male">👨 Male</option>
-                <option value="auto">🤖 Auto</option>
-              </select>
-              <select
-                value={speakerAPersona}
-                onChange={(e) => setSpeakerAPersona(e.target.value as any)}
-                className="p-1 px-1.5 text-[11px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-medium cursor-pointer"
-                title="Speaker A Vocal Age"
-              >
-                <option value="standard">👤 Natural</option>
-                <option value="young">🧒 Young</option>
-                <option value="mature">👔 Mature</option>
-              </select>
-            </div>
-          </div>
+        <div className="h-[clamp(260px,calc(100dvh-37rem),560px)] space-y-4 overflow-y-auto p-5">
+          {messages.length === 0 && (
+            <p className="grid h-full place-items-center text-center text-sm text-muted-foreground">
+              Press a speaker button below and start talking.
+            </p>
+          )}
+          {messages.map((msg, i) => {
+            const isLeft = msg.side === 'left';
+            const isMsgSpeaking = speakingIdx === i;
+            const speaker = speakers[isLeft ? 0 : 1];
 
-          {/* Speaker B Profile */}
-          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="w-5 h-5 rounded-full bg-teal-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">
-                B
-              </span>
-              <span className="font-bold text-slate-700 dark:text-slate-300 text-[11px]">Speaker B:</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <select
-                value={speakerBGender}
-                onChange={(e) => setSpeakerBGender(e.target.value as any)}
-                className="p-1 px-1.5 text-[11px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-medium cursor-pointer"
-                title="Speaker B Gender"
-              >
-                <option value="male">👨 Male</option>
-                <option value="female">👩 Female</option>
-                <option value="auto">🤖 Auto</option>
-              </select>
-              <select
-                value={speakerBPersona}
-                onChange={(e) => setSpeakerBPersona(e.target.value as any)}
-                className="p-1 px-1.5 text-[11px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-medium cursor-pointer"
-                title="Speaker B Vocal Age"
-              >
-                <option value="standard">👤 Natural</option>
-                <option value="young">🧒 Young</option>
-                <option value="mature">👔 Mature</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Live Speaking / Listening Banner */}
-      {activeSpeaker && (
-        <div className="p-3.5 rounded-xl bg-teal-50/80 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 flex items-center justify-between animate-fadeIn">
-          <div className="flex items-center gap-2.5 text-xs font-bold text-teal-700 dark:text-teal-300">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
-            <span>Speaker {activeSpeaker === 'left' ? 'A' : 'B'} is speaking...</span>
-            <div className="flex items-center gap-0.5 h-3.5 text-teal-600 dark:text-teal-400 ml-1">
-              <span className="soundwave-bar-1 w-1 bg-current rounded-full" />
-              <span className="soundwave-bar-2 w-1 bg-current rounded-full" />
-              <span className="soundwave-bar-3 w-1 bg-current rounded-full" />
-              <span className="soundwave-bar-4 w-1 bg-current rounded-full" />
-            </div>
-          </div>
-          <span className="text-xs text-slate-600 dark:text-slate-300 italic max-w-[50%] truncate font-medium">
-            {interimChat || 'Listening for speech...'}
-          </span>
-        </div>
-      )}
-
-      {/* Message History Chat Pane */}
-      <div className="app-card p-6 min-h-[400px] max-h-[520px] overflow-y-auto space-y-4 rounded-2xl">
-        {messages.map((msg, i) => {
-          const isLeft = msg.side === 'left';
-          const isMsgSpeaking = speakingIdx === i;
-
-          return (
-            <div
-              key={i}
-              className={cn('flex items-end gap-2.5', isLeft ? 'justify-start' : 'justify-end')}
-            >
-              {isLeft && (
+            return (
+              <div key={i} className={cn('animate-rise flex', isLeft ? 'justify-start' : 'justify-end')}>
                 <div
                   className={cn(
-                    'w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center shrink-0 shadow-xs mb-1',
-                    isMsgSpeaking && 'speaking-pulse ring-2 ring-teal-500'
+                    'max-w-[88%] rounded-3xl px-5 py-4 sm:max-w-[72%]',
+                    isLeft ? 'rounded-bl-sm bg-marigold-soft' : 'rounded-br-sm bg-accent',
+                    isMsgSpeaking && 'speaking-pulse'
                   )}
                 >
-                  A
-                </div>
-              )}
-
-              <div
-                className={cn(
-                  'max-w-[82%] rounded-3xl p-4 shadow-soft space-y-2 relative transition-all animate-rise',
-                  isLeft
-                    ? 'bg-sky-soft border border-sky/30 rounded-bl-sm text-foreground'
-                    : 'bg-gradient-primary text-primary-foreground rounded-br-sm shadow-glow'
-                )}
-              >
-                {/* Header within bubble */}
-                <div className="flex items-center justify-between gap-3 text-[11px] font-mono opacity-80">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold">{isLeft ? 'Speaker A' : 'Speaker B'}</span>
-                    <span className="text-[10px] opacity-75">{msg.time}</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    {/* Speaking Soundwave Equalizer */}
-                    {isMsgSpeaking && (
-                      <div
-                        className={cn(
-                          'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold',
-                          isLeft ? 'bg-teal-100 dark:bg-teal-900/40 text-teal-600 dark:text-teal-300' : 'bg-white/20 text-white'
-                        )}
+                  <div className="flex items-center justify-between gap-4">
+                    <span className={cn('text-xs font-bold', isLeft ? 'text-marigold-strong' : 'text-accent-foreground')}>
+                      {speaker.name} <span className="ml-1 font-normal text-muted-foreground">{msg.time}</span>
+                    </span>
+                    <span className="-mr-2 flex items-center text-muted-foreground">
+                      <button
+                        onClick={() => handleCopyMessage(i, `${msg.text}\n${msg.translated}`)}
+                        className="grid size-8 cursor-pointer place-items-center rounded-full transition-colors hover:bg-card hover:text-foreground"
+                        aria-label="Copy message"
+                        title="Copy message"
                       >
-                        <div className="flex items-center gap-0.5 h-3">
-                          <span className="soundwave-bar-1 w-0.5 bg-current rounded-full" />
-                          <span className="soundwave-bar-2 w-0.5 bg-current rounded-full" />
-                          <span className="soundwave-bar-3 w-0.5 bg-current rounded-full" />
-                          <span className="soundwave-bar-4 w-0.5 bg-current rounded-full" />
-                        </div>
-                        <span>Speaking</span>
-                      </div>
-                    )}
-
-                    {/* Copy Button */}
-                    <button
-                      onClick={() => handleCopyMessage(i, `${msg.text}\n${msg.translated}`)}
-                      className="p-1 rounded-md hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
-                      title="Copy message"
-                    >
-                      {copiedIdx === i ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    </button>
-
-                    {/* Listen / Stop Button */}
-                    <button
-                      onClick={() => handleTogglePlayMessage(i, msg.translated, msg.targetLang, msg.side)}
-                      className="p-1 rounded-md hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
-                      title={isMsgSpeaking ? 'Stop voice' : 'Listen translation'}
-                    >
-                      {isMsgSpeaking ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
-                    </button>
+                        {copiedIdx === i ? <Check className="size-4 animate-in zoom-in-50 text-mint" /> : <Copy className="size-4" />}
+                      </button>
+                      <button
+                        onClick={() => handleTogglePlayMessage(i, msg.translated, msg.targetLang, msg.side)}
+                        className="grid size-8 cursor-pointer place-items-center rounded-full transition-colors hover:bg-card hover:text-foreground"
+                        aria-label={isMsgSpeaking ? 'Stop voice' : 'Listen to translation'}
+                        title={isMsgSpeaking ? 'Stop voice' : 'Listen to translation'}
+                      >
+                        {isMsgSpeaking ? <Square className="size-4 fill-current" /> : <Volume2 className="size-4" />}
+                      </button>
+                    </span>
                   </div>
-                </div>
-
-                {/* Spoken Original */}
-                <p className="text-sm font-semibold leading-relaxed">{msg.text}</p>
-
-                {/* Translated Result */}
-                <div
-                  className={cn(
-                    'pt-2 border-t text-xs leading-relaxed font-normal',
-                    isLeft ? 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300' : 'border-white/20 text-white/95'
-                  )}
-                >
-                  <span className="text-[10px] uppercase font-bold opacity-75 mr-1">
-                    [{msg.targetLang.toUpperCase()}]:
-                  </span>
-                  {msg.translated}
+                  <p className="mt-1 text-xl font-semibold leading-snug text-foreground">{msg.translated}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{msg.text}</p>
                 </div>
               </div>
+            );
+          })}
+          <div ref={messagesEndRef} />
+        </div>
 
-              {!isLeft && (
-                <div
-                  className={cn(
-                    'w-8 h-8 rounded-full bg-teal-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs mb-1',
-                    isMsgSpeaking && 'speaking-pulse ring-2 ring-teal-300'
-                  )}
-                >
-                  B
-                </div>
-              )}
-            </div>
-          );
-        })}
-        <div ref={messagesEndRef} />
-      </div>
+        {/* Live transcript */}
+        {activeSpeaker && (
+          <div className="flex items-center gap-3 border-t border-border bg-muted/50 px-5 py-3 text-sm" role="status">
+            <span className="flex items-center gap-0.5 text-primary" aria-hidden>
+              <span className="soundwave-bar-1 w-1 rounded-full bg-current" />
+              <span className="soundwave-bar-2 w-1 rounded-full bg-current" />
+              <span className="soundwave-bar-3 w-1 rounded-full bg-current" />
+            </span>
+            <span className="shrink-0 font-semibold text-foreground">Speaker {activeSpeaker === 'left' ? 'A' : 'B'}</span>
+            <span className="min-w-0 truncate text-muted-foreground">{interimChat || 'Listening'}</span>
+          </div>
+        )}
 
-      {/* Push to Talk Controls */}
-      <div className="grid grid-cols-2 gap-4">
-        <button
-          onClick={() => (activeSpeaker === 'left' ? stopSpeaker() : startSpeaker('left'))}
-          className={cn(
-            'p-4 rounded-full font-bold text-sm flex items-center justify-center gap-2.5 transition-all cursor-pointer shadow-soft active:scale-98',
-            activeSpeaker === 'left'
-              ? 'bg-rose-soft text-rose ring-4 ring-rose/30 animate-pulse'
-              : 'bg-sun-soft text-primary hover:-translate-y-0.5'
-          )}
-        >
-          {activeSpeaker === 'left' ? (
-            <>
-              <MicOff className="size-5" />
-              <span>Stop Speaking (A)</span>
-            </>
-          ) : (
-            <>
-              <Mic className="size-5 text-primary" />
-              <span>🎙️ Speaker A</span>
-            </>
-          )}
-        </button>
-
-        <button
-          onClick={() => (activeSpeaker === 'right' ? stopSpeaker() : startSpeaker('right'))}
-          className={cn(
-            'p-4 rounded-full font-bold text-sm flex items-center justify-center gap-2.5 transition-all cursor-pointer shadow-soft active:scale-98',
-            activeSpeaker === 'right'
-              ? 'bg-rose-soft text-rose ring-4 ring-rose/30 animate-pulse'
-              : 'bg-mint-soft text-mint hover:-translate-y-0.5'
-          )}
-        >
-          {activeSpeaker === 'right' ? (
-            <>
-              <MicOff className="size-5" />
-              <span>Stop Speaking (B)</span>
-            </>
-          ) : (
-            <>
-              <Mic className="size-5 text-mint" />
-              <span>🎙️ Speaker B</span>
-            </>
-          )}
-        </button>
+        {/* Push to talk */}
+        <div className="grid grid-cols-2 gap-3 p-4 pt-2">
+          {speakers.map((s) => {
+            const live = activeSpeaker === s.side;
+            return (
+              <button
+                key={s.side}
+                onClick={() => (live ? stopSpeaker() : startSpeaker(s.side))}
+                aria-pressed={live}
+                className={cn(
+                  'flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-full text-sm font-bold transition-[filter,transform] active:scale-[0.98]',
+                  live ? 'bg-destructive text-destructive-foreground' : cn(s.button, 'hover:brightness-[0.97] dark:hover:brightness-110')
+                )}
+              >
+                {live ? <Square className="size-4.5 fill-current" /> : <Mic className="size-5" />}
+                {live ? `Stop ${s.initial}` : s.name}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -1549,38 +1251,57 @@ function DocumentTranslation() {
     }
   };
 
+  const renderPages = (pages: any[], pick: (p: any) => string) => (
+    <div className="max-h-[560px] flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
+      {pages.map((page: any) => (
+        <section key={page.page_number}>
+          <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Page {page.page_number}</h3>
+          <div className="space-y-3 text-[15px] leading-relaxed text-foreground">
+            {(page.paragraphs || []).map((p: any, idx: number) => (
+              <p key={idx}>{typeof p === 'string' ? p : pick(p)}</p>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+
+  const skeleton = (label: string) => (
+    <div className="flex-1 space-y-3 p-6" role="status" aria-label={label}>
+      <p className="pb-2 text-sm font-semibold text-foreground">{label}</p>
+      {[92, 100, 84, 96, 60, 100, 88, 72].map((w, i) => (
+        <div key={i} className="h-4 animate-pulse rounded-full bg-muted" style={{ width: `${w}%` }} />
+      ))}
+    </div>
+  );
+
   return (
-    <div className="space-y-6">
-      {/* Configuration Header */}
-      <div className="app-card p-5 relative z-50">
-        <div className="grid lg:grid-cols-12 gap-4 items-center">
-          <div className="lg:col-span-4 space-y-1">
-            <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">1. Document Language</label>
-            <LanguagePicker value={sourceLang} onChange={setSourceLang} showAutoDetect detectedLang={detectedLang} />
-          </div>
-          <div className="lg:col-span-1 flex justify-center">
-            <ArrowRight className="w-4 h-4 text-slate-400" />
-          </div>
-          <div className="lg:col-span-4 space-y-1">
-            <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">2. Target Language</label>
-            <LanguagePicker value={targetLang} onChange={setTargetLang} />
-          </div>
-          <div className="lg:col-span-3 flex items-end">
-            <button
-              onClick={handleTranslate}
-              disabled={!file || translating}
-              className="w-full py-2.5 px-4 rounded-xl font-semibold text-sm bg-teal-600 hover:bg-teal-700 text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
-            >
-              {translating ? 'Translating Document...' : 'Translate Document'}
-            </button>
-          </div>
+    <div className="space-y-4">
+      {/* Languages and action */}
+      <div className="flex flex-col gap-4 panel p-5 sm:flex-row sm:flex-wrap sm:items-end">
+        <div>
+          <span className="mb-2 block text-sm font-semibold text-foreground">Document language</span>
+          <LanguagePicker value={sourceLang} onChange={setSourceLang} showAutoDetect detectedLang={detectedLang} />
         </div>
+        <ArrowRight className="mb-3 hidden size-4 text-muted-foreground sm:block" />
+        <div>
+          <span className="mb-2 block text-sm font-semibold text-foreground">Translate into</span>
+          <LanguagePicker value={targetLang} onChange={setTargetLang} />
+        </div>
+        <button
+          onClick={handleTranslate}
+          disabled={!file || translating}
+          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-[filter,transform] hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground sm:ml-auto"
+        >
+          {translating && <Loader2 className="size-4 animate-spin" />}
+          {translating ? 'Translating' : 'Translate document'}
+        </button>
       </div>
 
-      {/* Dual Panel Preview */}
-      <div className="grid lg:grid-cols-2 gap-6 items-start">
-        {/* Left Panel: Original Document */}
-        <div className="app-card min-h-[500px] p-5 flex flex-col justify-between">
+      {/* Side by side */}
+      <div className="grid overflow-hidden panel lg:grid-cols-2">
+        {/* Original */}
+        <div className="flex min-h-[320px] flex-col lg:min-h-[clamp(380px,calc(100dvh-23rem),640px)]">
           <input
             ref={fileInputRef}
             type="file"
@@ -1589,119 +1310,82 @@ function DocumentTranslation() {
             onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
           />
           {!file ? (
-            <div
+            <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-primary/30 rounded-3xl p-12 text-center cursor-pointer hover:border-primary hover:bg-accent/30 transition-all group"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files?.[0]) handleFileSelect(e.dataTransfer.files[0]);
+              }}
+              className="group m-3 flex flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary/40 bg-accent/60 p-8 text-center transition-colors hover:border-primary hover:bg-accent"
             >
-              <div className="grid size-16 place-items-center rounded-2xl bg-sun-soft text-primary transition-transform group-hover:-translate-y-1 group-hover:rotate-3 mb-3">
-                <Upload className="size-8" />
-              </div>
-              <h4 className="text-base font-bold text-foreground">Upload PDF, DOCX, or TXT</h4>
-              <p className="text-xs text-muted-foreground mt-1">Click to browse or drop file here</p>
-            </div>
+              <span className="grid size-16 place-items-center rounded-full bg-primary text-primary-foreground transition-transform group-hover:-translate-y-1">
+                <Upload className="size-7" strokeWidth={1.75} />
+              </span>
+              <span className="mt-5 text-2xl font-bold text-foreground">Add a document</span>
+              <span className="mt-1 text-base text-muted-foreground">Drop a PDF, DOCX or TXT here, or click to browse</span>
+            </button>
           ) : (
-            <div className="space-y-3 flex-1 flex flex-col">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                  <span className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate max-w-[200px] sm:max-w-xs">{file.name}</span>
-                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                    {(file.size / 1024).toFixed(1)} KB
-                  </span>
-                </div>
+            <>
+              <div className="flex min-h-14 items-center justify-between gap-3 border-b border-border px-5">
+                <span className="flex min-w-0 items-center gap-2.5 text-sm">
+                  <FileText className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="truncate font-bold text-foreground">{file.name}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{(file.size / 1024).toFixed(1)} KB</span>
+                </span>
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="text-xs text-teal-600 hover:text-teal-700 font-semibold cursor-pointer"
+                  className="shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-accent"
                 >
-                  Change File
+                  Replace
                 </button>
               </div>
-
-              {parsing ? (
-                <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500">
-                  <Loader2 className="w-8 h-8 animate-spin text-teal-600 mb-2" />
-                  <p className="text-xs font-medium">Parsing document structure...</p>
-                </div>
-              ) : parsedData?.pages ? (
-                <div className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
-                  {parsedData.pages.map((page: any) => (
-                    <div key={page.page_number} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 space-y-2">
-                      <div className="flex items-center justify-between text-slate-500 text-[11px] font-mono pb-1 border-b border-slate-200 dark:border-slate-800">
-                        <span className="font-bold text-teal-600">Page {page.page_number}</span>
-                        <span>{page.paragraphs?.length || 0} paragraph(s)</span>
-                      </div>
-                      {(page.paragraphs || []).map((p: any, idx: number) => {
-                        const txt = typeof p === 'string' ? p : p.original || p.text || '';
-                        return <p key={idx} className="leading-relaxed">{txt}</p>;
-                      })}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 text-center">
-                  Document loaded. Click Translate Document to view translation.
-                </div>
-              )}
-            </div>
+              {parsing
+                ? skeleton('Reading document')
+                : parsedData?.pages
+                ? renderPages(parsedData.pages, (p) => p.original || p.text || '')
+                : (
+                  <p className="grid flex-1 place-items-center p-8 text-center text-sm text-muted-foreground">
+                    Preview is not available for this file. You can still translate it.
+                  </p>
+                )}
+            </>
           )}
         </div>
 
-        {/* Right Panel: Translated Output */}
-        <div className="app-card min-h-[500px] p-5 flex flex-col justify-between">
+        {/* Translation */}
+        <div className="flex min-h-[320px] flex-col bg-marigold-soft lg:min-h-[clamp(380px,calc(100dvh-23rem),640px)]">
           {translating ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-500">
-              <Loader2 className="w-8 h-8 animate-spin text-teal-600 mb-3" />
-              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">Translating Document...</p>
-              <p className="text-xs text-slate-500 mt-1">NLLB-200 offline neural model is translating all paragraphs.</p>
-            </div>
+            skeleton('Translating every paragraph')
           ) : !translatedData ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-400">
-              <BookOpen className="w-10 h-10 mb-3 opacity-40 text-teal-600" />
-              <p className="text-sm font-semibold">Translated document will appear here</p>
-              <p className="text-xs text-slate-500 mt-1">Upload a document and select Translate Document to begin.</p>
+            <div className="grid flex-1 place-items-center p-8 text-center">
+              <div>
+                <BookOpen className="mx-auto size-9 text-marigold-strong" strokeWidth={1.75} />
+                <p className="mt-4 text-2xl font-bold text-foreground">The translation appears here</p>
+                <p className="mt-1 text-base text-marigold-strong">Paragraphs stay in their original order.</p>
+              </div>
             </div>
           ) : (
-            <div className="space-y-4 flex-1 flex flex-col">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                    Translated Document ({targetLang.toUpperCase()})
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                    ✓ Ready
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
+            <>
+              <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-2">
+                <span className="text-sm font-bold text-foreground">{languageName(targetLang)}</span>
+                <div className="flex items-center gap-1" role="group" aria-label="Download translation">
                   {(['docx', 'pdf', 'txt'] as const).map((fmt) => (
                     <button
                       key={fmt}
                       onClick={() => handleExport(fmt)}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/40 hover:text-teal-600 border border-slate-200 dark:border-slate-700 transition-colors uppercase cursor-pointer"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-input bg-card px-3 py-1.5 text-xs font-semibold uppercase text-foreground transition-colors hover:border-foreground/40"
                       title={`Download as ${fmt.toUpperCase()}`}
                     >
-                      <Download className="w-3 h-3 inline mr-1" />
+                      <Download className="size-3.5" />
                       {fmt}
                     </button>
                   ))}
                 </div>
               </div>
-
-              <div className="space-y-3 max-h-[440px] overflow-y-auto pr-1 flex-1">
-                {(translatedData.pages || []).map((page: any) => (
-                  <div key={page.page_number} className="p-3.5 rounded-xl bg-teal-50/20 dark:bg-teal-950/20 border border-teal-200/60 dark:border-teal-800/60 text-xs text-slate-800 dark:text-slate-200 space-y-2">
-                    <div className="flex items-center justify-between text-[11px] font-mono pb-1 border-b border-teal-100 dark:border-teal-900/40">
-                      <span className="font-bold text-teal-600 dark:text-teal-400">Page {page.page_number}</span>
-                      <span className="text-slate-500">{page.paragraphs?.length || 0} paragraph(s)</span>
-                    </div>
-                    {(page.paragraphs || []).map((p: any, idx: number) => {
-                      const txt = typeof p === 'string' ? p : p.translated || p.text || '';
-                      return <p key={idx} className="leading-relaxed font-medium">{txt}</p>;
-                    })}
-                  </div>
-                ))}
-              </div>
-            </div>
+              {renderPages(translatedData.pages || [], (p) => p.translated || p.text || '')}
+            </>
           )}
         </div>
       </div>

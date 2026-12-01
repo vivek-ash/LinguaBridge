@@ -1,8 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'sonner';
-import { AnimatePresence } from 'framer-motion';
+import { MotionConfig } from 'framer-motion';
 import Layout from './components/layout/Layout';
-import LandingPage from './pages/LandingPage';
 import TranslatorPage from './pages/TranslatorPage';
 import VideoStudioPage from './pages/VideoStudioPage';
 import HistoryPage from './pages/HistoryPage';
@@ -11,36 +10,49 @@ import DashboardPage from './pages/DashboardPage';
 import SettingsPage from './pages/SettingsPage';
 import { CommandPalette } from './components/common/CommandPalette';
 import { useSettingsStore } from './store/useSettingsStore';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { TooltipProvider } from './components/ui/tooltip';
+
+// Split out so GSAP only loads with the landing page.
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 
 export default function App() {
   const theme = useSettingsStore((s) => s.theme);
   const accentTheme = useSettingsStore((s) => s.accentTheme || 'teal');
+  const highContrast = useSettingsStore((s) => s.highContrast);
+  const reducedMotion = useSettingsStore((s) => s.reducedMotion);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    document.documentElement.setAttribute('data-accent', accentTheme);
-  }, [theme, accentTheme]);
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.setAttribute('data-accent', accentTheme);
+    root.setAttribute('data-contrast', highContrast ? 'high' : 'normal');
+    root.setAttribute('data-motion', reducedMotion ? 'reduced' : 'full');
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#130f11' : '#fdfafb');
+  }, [theme, accentTheme, highContrast, reducedMotion]);
 
   return (
-    <BrowserRouter>
-      <div className={theme}>
+    <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+      <BrowserRouter>
         <Toaster
           position="top-right"
           toastOptions={{
             style: {
-              background: 'var(--card)',
+              background: 'var(--popover)',
               border: '1px solid var(--border)',
-              color: 'var(--foreground)',
-              borderRadius: '1.25rem',
-              boxShadow: '0 10px 30px -10px rgba(0,0,0,0.1)',
+              color: 'var(--popover-foreground)',
+              borderRadius: '14px',
+              boxShadow: 'var(--shadow-float)',
+              fontFamily: 'var(--font-sans)',
             },
           }}
         />
         <CommandPalette />
-        <AnimatePresence mode="wait">
+        <TooltipProvider>
           <Routes>
-            <Route path="/" element={<LandingPage />} />
+            <Route path="/" element={<Suspense fallback={<div className="min-h-[100dvh]" />}><LandingPage /></Suspense>} />
             <Route element={<Layout />}>
               <Route path="/translate" element={<TranslatorPage />} />
               <Route path="/video" element={<VideoStudioPage />} />
@@ -50,8 +62,8 @@ export default function App() {
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Routes>
-        </AnimatePresence>
-      </div>
-    </BrowserRouter>
+        </TooltipProvider>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }

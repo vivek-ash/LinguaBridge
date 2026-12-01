@@ -1,12 +1,8 @@
 import { useState, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  FlaskConical, ArrowRight, BarChart3, Loader2, Sparkles,
-  Cpu, CheckCircle2, Zap, Sliders, Play, Code, Copy, Check,
-  BookOpen, Gauge, Layers, Info
-} from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowRight, Loader2, Play, Copy, Check } from 'lucide-react';
 import LanguagePicker from '@/components/translation/LanguagePicker';
+import { PageHeader } from '@/components/common/ui';
 import { translateText } from '@/lib/api';
 import { copyToClipboard, cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -31,7 +27,7 @@ const PRESET_PROMPTS: PresetPrompt[] = [
   },
   {
     id: 'pa-roman',
-    category: 'Punjabi Romanized',
+    category: 'Punjabi in Latin letters',
     title: 'Sat Sri Akal (Punjlish)',
     text: 'Sat sri akal ji, tusi kive ho? Ki chal reha hai?',
     sourceLang: 'pa',
@@ -39,7 +35,7 @@ const PRESET_PROMPTS: PresetPrompt[] = [
   },
   {
     id: 'hi-conv',
-    category: 'Hindi Casual',
+    category: 'Casual Hindi',
     title: 'नमस्ते (Hindi Conversational)',
     text: 'नमस्ते, आप कैसे हैं? आज मौसम बहुत अच्छा है और काम भी अच्छा चल रहा है।',
     sourceLang: 'hi',
@@ -47,7 +43,7 @@ const PRESET_PROMPTS: PresetPrompt[] = [
   },
   {
     id: 'en-biz',
-    category: 'Formal Business',
+    category: 'Business English',
     title: 'Executive Approval (Business)',
     text: 'We are pleased to inform you that your quarterly performance evaluation and budget request have been approved.',
     sourceLang: 'en',
@@ -55,7 +51,7 @@ const PRESET_PROMPTS: PresetPrompt[] = [
   },
   {
     id: 'en-tech',
-    category: 'Technical Computing',
+    category: 'Technical English',
     title: 'Neural Matrix Decomposition',
     text: 'Neural network optimization using low-rank adaptation matrix decomposition achieves high translation fidelity.',
     sourceLang: 'en',
@@ -64,7 +60,6 @@ const PRESET_PROMPTS: PresetPrompt[] = [
 ];
 
 export default function ModelLabPage() {
-  const { t } = useTranslation();
   const [inputText, setInputText] = useState(PRESET_PROMPTS[0].text);
   const [sourceLang, setSourceLang] = useState(PRESET_PROMPTS[0].sourceLang);
   const [targetLang, setTargetLang] = useState(PRESET_PROMPTS[0].targetLang);
@@ -150,24 +145,24 @@ export default function ModelLabPage() {
   // Model benchmark metrics
   const metrics = [
     {
-      name: 'BLEU Score',
-      desc: 'Bilingual Evaluation Understudy benchmark for n-gram precision',
+      name: 'BLEU',
+      desc: 'How many word sequences match a human translation.',
       base: 25.4,
       lora: 32.8,
       max: 50,
       delta: '+7.4'
     },
     {
-      name: 'chrF++ Score',
-      desc: 'Character n-gram F-score on Indic regional datasets (Gurmukhi/Deva)',
+      name: 'chrF++',
+      desc: 'Character-level match, better suited to Gurmukhi and Devanagari.',
       base: 54.1,
       lora: 64.7,
       max: 80,
       delta: '+10.6'
     },
     {
-      name: 'METEOR Score',
-      desc: 'Harmonic mean of precision and recall with stemming & synonym matching',
+      name: 'METEOR',
+      desc: 'Match that also accepts synonyms and word stems.',
       base: 43.0,
       lora: 49.5,
       max: 70,
@@ -175,259 +170,159 @@ export default function ModelLabPage() {
     },
   ];
 
+  const results = [
+    {
+      name: 'NLLB-200 base (600M)', text: baseResult, latency: baseLatency, rate: tokenInspector.tokensPerSecBase,
+      copied: copiedBase, isBase: true,
+    },
+    {
+      name: 'Regional Indic adapter', text: loraResult, latency: loraLatency, rate: tokenInspector.tokensPerSecTuned,
+      copied: copiedLora, isBase: false,
+    },
+  ];
+
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="animate-rise flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-            Model Lab
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Manage and test the offline engines behind your translations.
-          </p>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader
+        title="Model Lab"
+        description="Run the same sentence through both engines and compare what comes back."
+      />
 
-        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-mint-soft text-mint text-xs font-semibold">
-          <span className="size-2 rounded-full bg-mint animate-pulse" />
-          <span>NLLB-200 Loaded</span>
-        </div>
-      </div>
-
-      {/* Preset Test Prompts Suite */}
-      <div className="animate-rise rounded-3xl bg-card p-5 space-y-3 shadow-soft border border-border/70">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <BookOpen className="size-4 text-primary" />
-            Quick test prompts
-          </span>
-          <span className="text-xs text-muted-foreground">Click to load instantly</span>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {PRESET_PROMPTS.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => applyPreset(p)}
-              className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-muted hover:bg-accent text-foreground transition-all cursor-pointer"
-            >
-              <span>{p.title}</span>
-              <span className="text-[10px] ml-1.5 opacity-60 font-mono uppercase">({p.sourceLang}→{p.targetLang})</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Metrics Section */}
-      <div className="grid md:grid-cols-3 gap-4">
-        {metrics.map(({ name, desc, base, lora, max, delta }, i) => (
-          <motion.div
-            key={name}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.08 }}
-            className="animate-rise rounded-3xl bg-card p-5 space-y-4 shadow-soft border border-border/70 hover:shadow-glow hover:-translate-y-1 transition-all"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-foreground">{name}</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>
-              </div>
-              <span className="text-xs font-bold text-mint bg-mint-soft px-2.5 py-0.5 rounded-full">
-                {delta} pts
-              </span>
-            </div>
-
-            <div className="space-y-3 pt-1">
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-muted-foreground font-medium">Standard NLLB Base</span>
-                  <span className="font-mono font-semibold text-foreground">{base}</span>
-                </div>
-                <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${(base / max) * 100}%` }}
-                    transition={{ duration: 0.8, delay: 0.2 }}
-                    className="h-full rounded-full bg-muted-foreground/40"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-primary font-bold flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5 text-primary" />
-                    Tuned Regional Indic Adapter
-                  </span>
-                  <span className="font-mono text-primary font-bold">{lora}</span>
-                </div>
-                <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${(lora / max) * 100}%` }}
-                    transition={{ duration: 0.8, delay: 0.4 }}
-                    className="h-full rounded-full bg-gradient-primary"
-                  />
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Live Compare Workstation */}
-      <div className="animate-rise rounded-3xl bg-card p-6 space-y-5 shadow-soft border border-border/70">
-        <div className="flex items-center justify-between border-b border-border pb-4 flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <div className="grid size-10 place-items-center rounded-2xl bg-sun-soft text-primary">
-              <FlaskConical className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-foreground">
-                Test playground
-              </h2>
-              <p className="text-xs text-muted-foreground">Compare base engine against regional adapter</p>
-            </div>
+      {/* Playground */}
+      <section className="overflow-hidden panel">
+        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:flex-wrap sm:items-end">
+          <div>
+            <span className="mb-2 block text-sm font-semibold text-foreground">From</span>
+            <LanguagePicker value={sourceLang} onChange={setSourceLang} />
           </div>
-
+          <ArrowRight className="mb-3 hidden size-4 text-muted-foreground sm:block" />
+          <div>
+            <span className="mb-2 block text-sm font-semibold text-foreground">To</span>
+            <LanguagePicker value={targetLang} onChange={setTargetLang} />
+          </div>
           <button
             onClick={handleCompare}
             disabled={loading}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-gradient-primary hover:shadow-glow text-primary-foreground transition-all cursor-pointer shadow-soft disabled:opacity-50 active:scale-95"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-[filter,transform] hover:brightness-110 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:ml-auto"
           >
             {loading ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 fill-current" />}
-            <span>{loading ? 'Evaluating...' : 'Run Parallel Benchmark'}</span>
+            {loading ? 'Running' : 'Run comparison'}
           </button>
         </div>
 
-        {/* Input Bar & Language Pickers */}
-        <div className="grid md:grid-cols-2 gap-4 items-center">
-          <div className="flex items-center gap-3">
-            <div className="flex-1">
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Source Language</label>
-              <LanguagePicker value={sourceLang} onChange={setSourceLang} />
-            </div>
-            <div className="flex-1">
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Target Language</label>
-              <LanguagePicker value={targetLang} onChange={setTargetLang} />
-            </div>
-          </div>
-
-          {/* Tokenization Summary Pills */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700/60 font-mono">
-              Script: <strong className="text-slate-900 dark:text-slate-100">{tokenInspector.script}</strong>
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700/60 font-mono">
-              ~{tokenInspector.estTokens} Tokens ({tokenInspector.chars} chars)
-            </span>
-          </div>
-        </div>
-
-        {/* Input Text Area */}
         <div>
+          <label htmlFor="lab-input" className="sr-only">Text to compare</label>
           <textarea
+            id="lab-input"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            placeholder="Type or paste text to evaluate across models..."
+            placeholder="Type or paste text to compare"
             rows={3}
-            className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500/30 transition-all resize-none"
+            className="block w-full resize-none bg-transparent px-5 pb-2 pt-3 text-2xl font-medium leading-snug text-foreground outline-none placeholder:text-muted-foreground"
           />
+          <p className="px-5 pb-4 text-xs tabular-nums text-muted-foreground">
+            {tokenInspector.script}, {tokenInspector.chars} characters, about {tokenInspector.estTokens} tokens
+          </p>
+          <div className="flex gap-2 overflow-x-auto px-5 pb-5 [scrollbar-width:none]" role="group" aria-label="Test sentences">
+            {PRESET_PROMPTS.map((p) => (
+              <button
+                key={p.id}
+                onClick={() => applyPreset(p)}
+                aria-pressed={inputText === p.text}
+                className={cn(
+                  'shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors active:scale-[0.98]',
+                  inputText === p.text
+                    ? 'border-primary bg-accent text-accent-foreground'
+                    : 'border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                )}
+              >
+                {p.category}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Parallel Results Grid */}
-        <div className="grid md:grid-cols-2 gap-4">
-          {/* Baseline NLLB Card */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Model A: NLLB-200 Base (600M)
-                </span>
+        <div className="grid md:grid-cols-2">
+          {results.map((r) => (
+            <div
+              key={r.name}
+              className={cn('flex min-h-56 flex-col p-5 sm:p-6', r.isBase ? 'bg-muted' : 'bg-marigold-soft')}
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 className="text-lg font-bold text-foreground">{r.name}</h2>
+                {r.latency > 0 && (
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {r.latency} ms{r.rate > 0 && `, ${r.rate} tokens/s`}
+                  </span>
+                )}
               </div>
-              {baseLatency > 0 && (
-                <div className="flex items-center gap-2 text-[11px] font-mono">
-                  <span className="text-slate-500 dark:text-slate-400">{baseLatency}ms</span>
-                  {tokenInspector.tokensPerSecBase > 0 && (
-                    <span className="text-teal-600 dark:text-teal-400 font-semibold">
-                      {tokenInspector.tokensPerSecBase} tok/s
-                    </span>
-                  )}
+              <div className="mt-3 flex-1 select-text whitespace-pre-wrap text-2xl font-semibold leading-snug text-foreground" aria-live="polite">
+                {loading ? (
+                  <div className="space-y-3 pt-1" aria-hidden>
+                    <div className="h-5 w-full animate-pulse rounded-full bg-foreground/15" />
+                    <div className="h-5 w-3/5 animate-pulse rounded-full bg-foreground/15" />
+                  </div>
+                ) : (
+                  r.text || <span className="text-lg font-medium text-muted-foreground">Run a comparison to see this output.</span>
+                )}
+              </div>
+              {r.text && !loading && (
+                <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
+                  <span className="capitalize">{r.isBase ? `${r.text.length} characters` : `Tone: ${detectedTone}`}</span>
+                  <button
+                    onClick={() => handleCopy(r.text!, r.isBase)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {r.copied ? <Check className="size-4 text-mint" /> : <Copy className="size-4" />}
+                    {r.copied ? 'Copied' : 'Copy'}
+                  </button>
                 </div>
               )}
             </div>
-
-            <div className="min-h-[100px] text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap select-text">
-              {baseResult ? (
-                baseResult
-              ) : (
-                <span className="text-slate-400 italic">Click 'Run Parallel Benchmark' to generate base output...</span>
-              )}
-            </div>
-
-            {baseResult && (
-              <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
-                <span className="text-slate-400 font-mono text-[11px]">{baseResult.length} chars</span>
-                <button
-                  onClick={() => handleCopy(baseResult, true)}
-                  className="flex items-center gap-1 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  {copiedBase ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedBase ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Tuned Regional Adapter Card */}
-          <div className="p-4 rounded-xl border border-teal-200 dark:border-teal-800/60 bg-teal-50/30 dark:bg-teal-950/20 space-y-3">
-            <div className="flex items-center justify-between border-b border-teal-200 dark:border-teal-800/60 pb-2">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-teal-600 animate-pulse" />
-                <span className="text-xs font-bold text-teal-900 dark:text-teal-300 flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-                  Model B: Tuned Regional Indic Engine
-                </span>
-              </div>
-              {loraLatency > 0 && (
-                <div className="flex items-center gap-2 text-[11px] font-mono">
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{loraLatency}ms</span>
-                  {tokenInspector.tokensPerSecTuned > 0 && (
-                    <span className="text-teal-600 dark:text-teal-400 font-bold">
-                      {tokenInspector.tokensPerSecTuned} tok/s
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="min-h-[100px] text-sm text-slate-900 dark:text-slate-100 font-medium leading-relaxed whitespace-pre-wrap select-text">
-              {loraResult ? (
-                loraResult
-              ) : (
-                <span className="text-slate-400 italic">Click 'Run Parallel Benchmark' to view tuned output...</span>
-              )}
-            </div>
-
-            {loraResult && (
-              <div className="flex items-center justify-between pt-2 border-t border-teal-200 dark:border-teal-800/60 text-xs">
-                <span className="text-teal-700 dark:text-teal-300 font-mono text-[11px]">
-                  Tone: <strong className="capitalize">{detectedTone}</strong>
-                </span>
-                <button
-                  onClick={() => handleCopy(loraResult, false)}
-                  className="flex items-center gap-1 text-teal-600 hover:text-teal-800 dark:text-teal-400 dark:hover:text-blue-200 cursor-pointer font-medium"
-                >
-                  {copiedLora ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedLora ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-            )}
-          </div>
+          ))}
         </div>
-      </div>
-    </motion.div>
+        <p className="px-5 py-4 text-sm text-muted-foreground">
+          Adapter preview: the fine-tuned weights are not connected yet, so both panels show the base model's text and
+          the adapter's speed is an estimate.
+        </p>
+      </section>
+
+      {/* Evaluation scores */}
+      <section className="panel p-5 sm:p-6">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">Evaluation scores</h2>
+        <p className="mt-0.5 max-w-[65ch] text-sm text-muted-foreground">
+          Illustrative targets, not measured results. Higher is better.
+        </p>
+        <div className="mt-6 grid gap-8 md:grid-cols-3">
+          {metrics.map(({ name, desc, base, lora, max, delta }) => (
+            <div key={name}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-xl font-bold text-foreground">{name}</h3>
+                <span className="text-sm font-semibold tabular-nums text-mint">{delta}</span>
+              </div>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground md:min-h-[4.5rem]">{desc}</p>
+              {[
+                { label: 'Base', value: base, bar: 'bg-frame dark:bg-muted-foreground' },
+                { label: 'Adapter', value: lora, bar: 'bg-primary' },
+              ].map(({ label, value, bar }) => (
+                <div key={label} className="mt-3" title={`${name}, ${label}: ${value}`}>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">{label}</span>
+                    <span className="font-semibold tabular-nums text-foreground">{value.toFixed(1)}</span>
+                  </div>
+                  <motion.span
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                    style={{ width: `${(value / max) * 100}%`, transformOrigin: 'left' }}
+                    className={cn('mt-1.5 block h-2.5 rounded-r-[4px]', bar)}
+                  />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
