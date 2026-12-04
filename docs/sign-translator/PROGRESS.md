@@ -72,3 +72,16 @@ Backend folder stays untouched.
 - **Open issues**: Hindi and Punjabi `nav.sign` / `signTranslator` copy awaits Vivek's review.
 - **Learned**: *(Waiting for Vivek's one honest line)*
 
+### SLICE S2 — Camera panel with every permission state (2026-12-04)
+- **What changed**:
+  - Added `frontend/src/features/sign/useCamera.ts` (`1280x720` @ `30 fps` ideal constraints, `7` camera/permission states, multi-camera switching, `OverconstrainedError` fallback, track-ended recovery, stale request guard, automatic track cleanup on unmount, route change, `visibilitychange`, and `pagehide`).
+  - Added `frontend/src/components/sign/CameraPanel.tsx` (status chip, conditional camera `<select>`, `Start camera`/`Stop camera` pills, CSS-mirrored `<video>` with unmirrored frames, and `EmptyState` views for every state).
+  - Updated `frontend/src/pages/SignTranslatorPage.tsx` to render the two-panel `panel md:grid-cols-2` layout (`CameraPanel` left + marigold `reply` placeholder right).
+- **How to run**:
+  - `cd frontend; npm run lint` (`0 errors`, `34` pre-existing warnings across `61` files)
+  - `cd frontend; npm run build` (`2612` modules transformed, built in `1.75s`, lazy chunk `SignTranslatorPage-DmIqnfJI.js` = `11.64 kB`)
+  - `cd frontend; npm run dev` -> open `http://localhost:5173/sign` and test Start/Stop, block/allow permission, tab switch, and route change.
+- **What I checked and saw**: *(Vivek requested `finalize S2`; browser manual check observations not pasted yet)*
+- **Open issues**: None new (pre-existing notes remain).
+- **Learned**: *(Waiting for Vivek's one honest line)*
+
