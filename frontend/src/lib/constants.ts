@@ -2,6 +2,7 @@ export const ROUTES = {
   HOME: '/',
   TRANSLATOR: '/translate',
   VIDEO_STUDIO: '/video',
+  SIGN: '/sign',
   HISTORY: '/history',
   MODEL_LAB: '/model-lab',
   DASHBOARD: '/dashboard',

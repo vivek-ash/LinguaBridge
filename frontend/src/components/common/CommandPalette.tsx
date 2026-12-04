@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Command } from 'cmdk';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Languages, Video, History, FlaskConical, LayoutDashboard,
+  Languages, Video, Hand, History, FlaskConical, LayoutDashboard,
   Settings, Moon, Sun, Trash2, ArrowRightLeft, Search
 } from 'lucide-react';
 import { useSettingsStore } from '@/store/useSettingsStore';
@@ -66,6 +66,7 @@ export function CommandPalette() {
                   {[
                     { label: 'Translation Studio', icon: Languages, path: '/translate' },
                     { label: 'Video Studio', icon: Video, path: '/video' },
+                    { label: 'Sign Translator', icon: Hand, path: '/sign' },
                     { label: 'History', icon: History, path: '/history' },
                     { label: 'Model Lab', icon: FlaskConical, path: '/model-lab' },
                     { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },

@@ -15,6 +15,7 @@ import { TooltipProvider } from './components/ui/tooltip';
 
 // Split out so GSAP only loads with the landing page.
 const LandingPage = lazy(() => import('./pages/LandingPage'));
+const SignTranslatorPage = lazy(() => import('./pages/SignTranslatorPage'));
 
 export default function App() {
   const theme = useSettingsStore((s) => s.theme);
@@ -56,6 +57,7 @@ export default function App() {
             <Route element={<Layout />}>
               <Route path="/translate" element={<TranslatorPage />} />
               <Route path="/video" element={<VideoStudioPage />} />
+              <Route path="/sign" element={<Suspense fallback={<div className="min-h-[100dvh]" />}><SignTranslatorPage /></Suspense>} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/model-lab" element={<ModelLabPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />

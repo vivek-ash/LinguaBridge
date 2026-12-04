@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import {
-  Languages, Video, History, FlaskConical,
+  Languages, Video, Hand, History, FlaskConical,
   LayoutDashboard, Settings, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { useSettingsStore } from '@/store/useSettingsStore';
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 const navItems = [
   { path: '/translate', icon: Languages, labelKey: 'nav.translate' },
   { path: '/video', icon: Video, labelKey: 'nav.video' },
+  { path: '/sign', icon: Hand, labelKey: 'nav.sign' },
   { path: '/history', icon: History, labelKey: 'nav.history' },
   { path: '/model-lab', icon: FlaskConical, labelKey: 'nav.modelLab' },
   { path: '/dashboard', icon: LayoutDashboard, labelKey: 'nav.dashboard' },

@@ -6,6 +6,7 @@
     "home": "Home",
     "translate": "Translate",
     "video": "Video Studio",
+    "sign": "Sign Translator",
     "history": "History",
     "modelLab": "Model Lab",
     "dashboard": "Dashboard",
@@ -137,5 +138,11 @@
     "search": "Search...",
     "noResults": "No results found",
     "commandPalette": "Search commands..."
+  },
+  "signTranslator": {
+    "title": "Sign Translator",
+    "description": "Sign to the camera. Get text or voice.",
+    "placeholderTitle": "Sign Translator workspace ready",
+    "placeholderDesc": "Live camera tracking and sign-to-text or speech translation will appear here."
   }
 }

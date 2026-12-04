@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Languages, Video, History, FlaskConical, LayoutDashboard, Settings } from 'lucide-react';
+import { Languages, Video, Hand, History, FlaskConical, LayoutDashboard, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const items = [
   { path: '/translate', icon: Languages, label: 'Translate' },
   { path: '/video', icon: Video, label: 'Studio' },
+  { path: '/sign', icon: Hand, label: 'Sign' },
   { path: '/history', icon: History, label: 'History' },
   { path: '/model-lab', icon: FlaskConical, label: 'Model Lab' },
   { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -18,7 +19,7 @@ export default function MobileNav() {
       aria-label="Main"
       className="dark fixed inset-x-0 bottom-0 z-50 bg-rail px-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5"
     >
-      <div className="grid grid-cols-6">
+      <div className="grid grid-cols-7">
         {items.map(({ path, icon: Icon, label }) => (
           <NavLink
             key={path}

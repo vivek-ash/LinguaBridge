@@ -59,3 +59,16 @@ Backend folder stays untouched.
 - **What I checked and saw**: *(Pending manual check screenshots on `/`, `/translate`, `/video`, `/history`, `/model-lab`, `/dashboard`, `/settings`)*
 - **Open issues**: `backend/tests/test_translation.py` triggers NLLB-200 loading; 34 pre-existing frontend lint warnings; hard-coded `.env` path in `backend/app/config.py`.
 - **Learned**: *(Waiting for Vivek's one honest line)*
+
+### SLICE S1 — Sidebar entry, route and empty page shell (2026-12-04)
+- **What changed**:
+  - Added `frontend/src/pages/SignTranslatorPage.tsx` (`mx-auto max-w-6xl`, `PageHeader`, `ErrorBoundary`, `motion.div`, `panel rounded-3xl`, `EmptyState` with `Hand` icon).
+  - Additive-only edits to allowed files: `Sidebar.tsx`, `MobileNav.tsx` (`grid-cols-7`), `CommandPalette.tsx`, `App.tsx` (lazy `/sign` route inside `<Layout />`), `constants.ts` (`ROUTES.SIGN`), and `en.json` / `hi.json` / `pa.json` (`nav.sign` + `signTranslator`).
+- **How to run**:
+  - `cd frontend; npm run lint` (`0 errors`, `34` pre-existing warnings on `59` files)
+  - `cd frontend; npm run build` (`2610 modules transformed`, built in `2.17s`, lazy chunk `SignTranslatorPage-DkKSt8ti.js` = `0.81 kB`)
+  - `cd frontend; npm run dev` -> open `http://localhost:5173/sign`
+- **What I checked and saw**: *(Vivek requested `finalize S1`; browser manual check observations not pasted yet)*
+- **Open issues**: Hindi and Punjabi `nav.sign` / `signTranslator` copy awaits Vivek's review.
+- **Learned**: *(Waiting for Vivek's one honest line)*
+
