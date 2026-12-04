@@ -1,0 +1,61 @@
+# Sign Translator — Progress & Baseline Log
+
+- **Project**: LinguaBridge (React 19 + Vite + Tailwind 4 + framer-motion + zustand frontend; FastAPI + local ML backend)
+- **Feature**: Sign Translator (camera -> MediaPipe HandLandmarker -> ONNX sign classifier -> English transcript -> existing `/api/translate` & `speakText`)
+- **Feature Branch**: `feature/sign-translator`
+- **Checkpoint Tag**: `checkpoint-before-sign-translator` (at `main` commit `c47ca07`)
+- **Date Started**: 2026-12-04
+
+---
+
+## Baseline Results (SLICE S0, recorded on `main` @ `c47ca07`)
+
+### Frontend (`frontend/`)
+- `npm ci`: **PASSED** (exit code `0`, `added 229 packages in 24s`)
+- `npm run lint` (`oxlint`): **PASSED with pre-existing warnings** (exit code `0`, `Found 34 warnings and 0 errors. Finished in 93ms on 58 files with 116 rules using 12 threads.`)
+- `npm run build` (`tsc -b && vite build`): **PASSED** (exit code `0`, `✓ 2609 modules transformed.`, `✓ built in 1.94s`)
+- `npm run test`: Not configured yet (will be added in a later slice per slice cards).
+
+### Backend (`backend/`)
+- `python -m pytest tests/`: Collected `15` items (`test_detection.py`: 3, `test_translation.py`: 3, `test_websocket.py`: 9).
+  - `tests/test_detection.py`: **3/3 PASSED**.
+  - `tests/test_translation.py` & `tests/test_websocket.py`: **NOT COMPLETED WITHOUT MODEL LOAD** — `test_translate_text_fallback` and `test_translate_api_function` call `translate_text(...)` without mocking `model_manager.get_nllb()`, which triggers loading `facebook/nllb-200-distilled-600M` (and HuggingFace fallback if local cache misses). Stopped per S0 rule without altering tests.
+
+### Pre-Existing Issues Noted (Not Fixed)
+- `backend/app/config.py` (line 16): hard-coded path `env_file=str(Path("F:/LinguaBridge/.env"))`.
+- `frontend/`: 34 pre-existing `oxlint` warnings (`0` errors).
+
+---
+
+## Allowed Additive Edits to Existing Files (Rule 0)
+
+All other work must be in **new files only**. Existing files may ONLY receive **additive** edits (add lines only; never rewrite, reformat, or reorder):
+
+1. `frontend/src/components/layout/Sidebar.tsx`: one entry in `navItems` (after the Video entry)
+2. `frontend/src/components/layout/MobileNav.tsx`: one entry in `items`, and `grid-cols-6` becomes `grid-cols-7`
+3. `frontend/src/components/common/CommandPalette.tsx`: one entry in the `pages` list
+4. `frontend/src/App.tsx`: one lazy import and one `<Route>` inside the `<Layout />` route
+5. `frontend/src/lib/constants.ts`: one `ROUTES` key
+6. `frontend/src/i18n/en.json`, `hi.json`, `pa.json`: `nav.sign` and a new `signTranslator` block
+7. `frontend/package.json`: only the dependencies named in the slice cards (exact versions) and a `test` script
+8. `.gitignore`: negation lines so the model files in `frontend/public/models/sign/` are not ignored
+
+Backend folder stays untouched.
+
+---
+
+## Slice Log
+
+### SLICE S0 — Checkpoint and branch (2026-12-04)
+- **What changed**:
+  - Verified clean working tree and `main` synced with `origin/main` (`c47ca07`, `0` ahead / `0` behind).
+  - Recorded baseline `npm ci`, `npm run lint`, `npm run build`, and `pytest` status.
+  - Created annotated tag `checkpoint-before-sign-translator` (`LinguaBridge before Sign Translator`).
+  - Created and checked out branch `feature/sign-translator`.
+  - Created `docs/sign-translator/PROGRESS.md` (uncommitted, awaiting manual check and user commit).
+- **How to run**:
+  - Backend: `cd backend; python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload`
+  - Frontend: `cd frontend; npm run dev`
+- **What I checked and saw**: *(Pending manual check screenshots on `/`, `/translate`, `/video`, `/history`, `/model-lab`, `/dashboard`, `/settings`)*
+- **Open issues**: `backend/tests/test_translation.py` triggers NLLB-200 loading; 34 pre-existing frontend lint warnings; hard-coded `.env` path in `backend/app/config.py`.
+- **Learned**: *(Waiting for Vivek's one honest line)*
