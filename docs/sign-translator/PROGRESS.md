@@ -116,3 +116,21 @@ Backend folder stays untouched.
 - **Open issues**: None new (`__fixtures__` awaits M2 golden JSON fixtures from Python).
 - **Learned**: *(Waiting for Vivek's one honest line)*
 
+### SLICE S5 — Transcript builder with smoothing and commit rules (2026-12-07)
+- **What changed**:
+  - Added `frontend/src/store/useSignStore.ts` (Zustand store for sign language, editable transcript, undo stack, live candidate, sensitivity threshold, and mirror flag; existing stores untouched).
+  - Added `frontend/src/features/sign/transcriptBuilder.ts` (5-frame majority vote + moving average confidence, 500ms stability hold, repeat guard, 800ms pause/hands-down boundary, low-confidence & `NONE` suppression).
+  - Added `frontend/src/features/sign/useSignRecognizer.ts` connecting `HandFrame` -> `FeatureWindowBuffer` -> classifier -> `TranscriptBuilder` -> `useSignStore`.
+  - Added `frontend/src/components/sign/TranscriptPanel.tsx` matching Translator's marigold `reply` right pane with primary live-candidate chip + confidence bar, editable `aria-live="polite"` transcript, compact round `Undo last`/`Clear`/`Copy` icon buttons, and collapsed Sensitivity slider.
+  - Updated `frontend/src/features/sign/devMockClassifier.ts` (maps extended-finger count `0`–`4` so a steady hand holds one label) and `frontend/src/pages/SignTranslatorPage.tsx`.
+  - Added `frontend/src/features/sign/transcriptBuilder.test.ts` (7 scripted stream + store tests).
+- **How to run**:
+  - `cd frontend; npm run test` (`2` files, `15/15` tests passed)
+  - `cd frontend; npm run lint` (`0 errors`, `34` pre-existing warnings across `71` files)
+  - `cd frontend; npm run build` (`2620` modules transformed, built in `2.22s`; `DevMockClassifier` in `dist/` = `0` matches)
+  - `cd frontend; npm run dev` -> open `http://localhost:5173/sign?mock=1`
+- **What I checked and saw**:
+  - Screenshots from Vivek confirmed `1 hand • 18–19 fps` live tracking, primary confidence bar (`88%`), `DEV MOCK` `126 (+2)` / `30 / 30`, manual typing (`"how are you"`), and `Sensitivity 95%` correctly suppressing `88%` predictions; refined `DevMockClassifier` for steady poses, restored marigold `reply` background, and styled Undo/Clear/Copy as compact Translator-style icon buttons.
+- **Open issues**: None new (S6 will wire `/api/translate` and `speakText`).
+- **Learned**: *(Waiting for Vivek's one honest line)*
+
