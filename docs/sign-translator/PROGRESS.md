@@ -101,3 +101,18 @@ Backend folder stays untouched.
 - **Open issues**: Post-fix DevTools Offline restart and FPS/low-light notes await confirmation.
 - **Learned**: *(Waiting for Vivek's one honest line)*
 
+### SLICE S4 — Feature pipeline, test runner and classifier interface (2026-12-07)
+- **What changed**:
+  - Added exact devDependency `vitest` (`5.1.2`) and `"test": "vitest run"` script to `frontend/package.json` (plus `frontend/package-lock.json`).
+  - Created single feature spec `docs/sign-translator/FEATURES.md` (wrist origin, 3D palm-size scaling, 63 values/hand, slot 0 = Left / slot 1 = Right, zeros + flags = `126 + 2 = 128`, left-handed mirror + slot swap, `[T, 128]` FIFO window with stride).
+  - Added pure TS `frontend/src/features/sign/features.ts`, `classifier.ts` (`SignClassifier` interface + `DEV` + `?mock=1` dynamic loader), dev-only `devMockClassifier.ts`, `features.test.ts`, and `frontend/src/features/sign/__fixtures__/.gitkeep`.
+  - Updated `frontend/src/pages/SignTranslatorPage.tsx` with the `import.meta.env.DEV && ?mock=1` diagnostics strip (`Vector length: 126 (+2)`, `Window fill`).
+- **How to run**:
+  - `cd frontend; npm run test` (`1` file, `8/8` tests passed)
+  - `cd frontend; npm run lint` (`0 errors`, `34` pre-existing warnings across `66` files)
+  - `cd frontend; npm run build` (`2616` modules transformed, built in `1.55s`; `DevMockClassifier` search in `dist/` = `0` matches)
+  - `cd frontend; npm run dev` -> open `http://localhost:5173/sign?mock=1`
+- **What I checked and saw**: *(Vivek requested `finalize S4`; browser `?mock=1` observations not pasted yet)*
+- **Open issues**: None new (`__fixtures__` awaits M2 golden JSON fixtures from Python).
+- **Learned**: *(Waiting for Vivek's one honest line)*
+
