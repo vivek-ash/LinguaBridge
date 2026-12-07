@@ -85,3 +85,19 @@ Backend folder stays untouched.
 - **Open issues**: None new (pre-existing notes remain).
 - **Learned**: *(Waiting for Vivek's one honest line)*
 
+### SLICE S3 — On-device hand landmark tracking with overlay (2026-12-07)
+- **What changed**:
+  - Added exact dependency `@mediapipe/tasks-vision` (`1.3.0`) to `frontend/package.json` (plus `frontend/package-lock.json`).
+  - Self-hosted MediaPipe WASM files (`vision_wasm_internal.js/wasm`, `vision_wasm_module_internal.js/wasm`) and `hand_landmarker.task` (`7,819,105` bytes) inside `frontend/public/mediapipe/`.
+  - Added `frontend/.eslintignore` to exclude third-party Emscripten WASM JS files in `public/mediapipe/` from `oxlint`.
+  - Added `frontend/src/features/sign/handTracker.ts` (lazy singleton `HandLandmarker` with GPU -> CPU fallback, `requestVideoFrameCallback` + `requestAnimationFrame` loop, monotonic timestamps, `close()` disposal on stop, in-memory `Blob`/`Uint8Array` asset cache for offline restarts, and CSS-token canvas overlay respecting `object-fit` and mirroring).
+  - Updated `frontend/src/components/sign/CameraPanel.tsx` with lazy loading pill, `No hands` / `1 hand` / `2 hands` + FPS chip, `ResizeObserver`-synced overlay canvas, and non-wrapping footer count.
+- **How to run**:
+  - `cd frontend; npm run lint` (`0 errors`, `34` pre-existing warnings across `62` files)
+  - `cd frontend; npm run build` (`2614` modules transformed, built in `2.40s`, lazy chunk `SignTranslatorPage-EJY9XYOh.js` = `171.69 kB`, main `index-Co4YNDlD.js` unchanged at `848.88 kB`)
+  - `cd frontend; npm run dev` -> open `http://localhost:5173/sign`
+- **What I checked and saw**:
+  - Screenshots provided by Vivek confirmed WebGL `HandLandmarker` graph initialization and clean shutdown (`Graph successfully started running.` / `Graph finished closing successfully.`), and caught an offline restart failure in DevTools Offline mode (`vision_wasm_internal.js` blocked on re-fetch after dispose) plus minor footer wrapping; both were fixed (`Blob` + `Uint8Array` memory cache and `whitespace-nowrap`). *(FPS number and post-fix offline/lighting notes pending)*
+- **Open issues**: Post-fix DevTools Offline restart and FPS/low-light notes await confirmation.
+- **Learned**: *(Waiting for Vivek's one honest line)*
+
