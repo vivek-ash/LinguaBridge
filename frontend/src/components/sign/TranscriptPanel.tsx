@@ -43,7 +43,7 @@ export function TranscriptPanel({ isCameraLive }: TranscriptPanelProps) {
   const confidencePct = liveCandidate ? Math.round(liveCandidate.confidence * 100) : 0;
 
   return (
-    <div className="flex min-h-[340px] flex-col reply md:min-h-[clamp(360px,calc(100dvh-23rem),640px)]">
+    <div className="flex min-h-[340px] flex-col panel md:min-h-[clamp(340px,calc(100dvh-28rem),520px)]">
       {/* Header bar: live candidate chip (primary) + compact Translator-style icon buttons */}
       <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 px-4 sm:px-5">
         {/* Live candidate chip */}
@@ -51,7 +51,7 @@ export function TranscriptPanel({ isCameraLive }: TranscriptPanelProps) {
           <div
             role="status"
             aria-live="polite"
-            className="inline-flex items-center gap-2.5 rounded-full bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-soft"
+            className="inline-flex items-center gap-2.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-foreground"
           >
             <Hand className="size-3.5 shrink-0 text-primary" />
             <span className="max-w-[14ch] truncate font-bold text-foreground">
@@ -73,7 +73,7 @@ export function TranscriptPanel({ isCameraLive }: TranscriptPanelProps) {
             </div>
           </div>
         ) : (
-          <span className="inline-flex items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-soft">
+          <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3.5 py-1.5 text-xs font-semibold text-muted-foreground">
             <Hand className="size-3.5 shrink-0 text-primary" />
             <span>{isCameraLive ? 'Waiting for sign' : 'English transcript'}</span>
           </span>
@@ -130,7 +130,7 @@ export function TranscriptPanel({ isCameraLive }: TranscriptPanelProps) {
         placeholder="Signed words appear here, or type to edit..."
         aria-label="Recognised English transcript"
         aria-live="polite"
-        className="w-full flex-1 resize-none bg-transparent px-5 py-3 text-2xl font-medium leading-snug outline-none placeholder:text-current placeholder:opacity-60 sm:text-3xl sm:leading-snug"
+        className="w-full flex-1 resize-none bg-transparent px-5 py-3 text-2xl font-medium leading-snug text-foreground outline-none placeholder:text-muted-foreground sm:text-3xl sm:leading-snug"
       />
 
       {/* Collapsible sensitivity control + footer */}
@@ -140,11 +140,11 @@ export function TranscriptPanel({ isCameraLive }: TranscriptPanelProps) {
             type="button"
             aria-expanded={sensitivityOpen}
             onClick={() => setSensitivityOpen((open) => !open)}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-soft transition-colors hover:bg-card/90"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-muted px-3.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
             <SlidersHorizontal className="size-3.5 text-primary" />
             <span>Sensitivity</span>
-            <span className="tabular-nums font-bold">
+            <span className="tabular-nums font-bold text-foreground">
               {Math.round(confidenceThreshold * 100)}%
             </span>
             <ChevronDown
@@ -156,7 +156,7 @@ export function TranscriptPanel({ isCameraLive }: TranscriptPanelProps) {
           </button>
 
           {sensitivityOpen && (
-            <div className="mt-2 rounded-2xl bg-card p-3.5 text-foreground shadow-soft">
+            <div className="mt-2 rounded-2xl bg-muted/60 p-3.5 text-foreground">
               <div className="flex items-baseline justify-between text-xs font-semibold">
                 <label htmlFor="sign-sensitivity-slider" className="text-foreground">
                   Confidence threshold
@@ -183,7 +183,7 @@ export function TranscriptPanel({ isCameraLive }: TranscriptPanelProps) {
           )}
         </div>
 
-        <div className="flex min-h-6 items-center justify-between gap-3 text-xs opacity-80">
+        <div className="flex min-h-6 items-center justify-between gap-3 text-xs text-muted-foreground">
           <span className="tabular-nums">
             {wordCount} {wordCount === 1 ? 'word' : 'words'} • {transcript.length} chars
           </span>

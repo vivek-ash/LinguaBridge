@@ -134,3 +134,21 @@ Backend folder stays untouched.
 - **Open issues**: None new (S6 will wire `/api/translate` and `speakText`).
 - **Learned**: *(Waiting for Vivek's one honest line)*
 
+### SLICE S6 — Output: translate to text or speak (2026-12-08)
+- **What changed**:
+  - Added `frontend/src/features/sign/autoSpeakGate.ts` (`AutoSpeakGate` state machine preventing duplicate speech and overlapping TTS) and `frontend/src/features/sign/autoSpeakGate.test.ts` (`5` tests).
+  - Added `frontend/src/components/sign/SignOutputPanel.tsx` rendered below Camera + Transcript inside marigold `panel reply`:
+    - `Segmented` control (`Text` | `Voice`) and existing `LanguagePicker` (no auto-detect, default `'en'`).
+    - **Text mode**: debounced (`450ms` via `useDebounce`) `translateText(..., 'en', targetLang)`, Copy button (`copyToClipboard`), loading state, and friendly error state when backend is unreachable while keeping the English transcript usable.
+    - **Voice mode**: speaks via existing `speakText`, `stopSpeaking`, and `isSpeaking` with `Play`/`Stop` controls, `Auto-speak` `Switch` (`AutoSpeakGate` triggered on pause or `900ms` settle), `voiceSessionIdRef` async cancellation + immediate `speakingState` update for responsive Play/Stop, and automatic speech stop on mode switch, language change, or unmount (zero new TTS code).
+  - Updated `frontend/src/store/useSignStore.ts` (`pauseSeq` + `recordPause`), `frontend/src/features/sign/useSignRecognizer.ts` (`recordPause()` on `pauseTriggered`), `frontend/src/components/sign/TranscriptPanel.tsx` (`bg-card` panel hierarchy), and `frontend/src/pages/SignTranslatorPage.tsx` (top Camera + Transcript grid above `SignOutputPanel`).
+- **How to run**:
+  - `cd frontend; npm run test` (`3` files, `20/20` tests passed: `autoSpeakGate.test.ts` `5`, `features.test.ts` `8`, `transcriptBuilder.test.ts` `7`)
+  - `cd frontend; npm run lint` (`0` errors, `34` pre-existing warnings across `74` files)
+  - `cd frontend; npm run build` (`2622` modules transformed, built in `2.15s`, exit code `0`)
+  - `cd frontend; npm run dev` -> open `http://localhost:5173/sign?mock=1`
+- **What I checked and saw**:
+  - User confirmed Text/Voice flow and flagged intermittent Play/Stop response delay; resolved via immediate optimistic `speakingState` activation and `voiceSessionIdRef` async cancellation, followed by Vivek's `finalize S6`.
+- **Open issues**: None new.
+- **Learned**: *(Waiting for Vivek's one honest line)*
+

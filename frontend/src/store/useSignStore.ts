@@ -31,10 +31,12 @@ interface SignState {
   liveCandidate: LiveSignCandidate | null;
   confidenceThreshold: number;
   mirror: boolean;
+  pauseSeq: number;
   setLanguage: (lang: SignLanguageCode) => void;
   setTranscript: (text: string) => void;
   commitToken: (rawLabel: string) => void;
   addPauseSpace: () => void;
+  recordPause: () => void;
   undoLast: () => void;
   clearTranscript: () => void;
   setLiveCandidate: (candidate: LiveSignCandidate | null) => void;
@@ -50,6 +52,7 @@ export const useSignStore = create<SignState>((set, get) => ({
   liveCandidate: null,
   confidenceThreshold: DEFAULT_CONFIDENCE_THRESHOLD,
   mirror: false,
+  pauseSeq: 0,
 
   setLanguage: (language) => set({ language, liveCandidate: null }),
 
@@ -89,12 +92,31 @@ export const useSignStore = create<SignState>((set, get) => ({
   },
 
   addPauseSpace: () => {
-    const { transcript } = get();
-    if (transcript.length === 0 || transcript.endsWith(' ')) return;
+    const { transcript, pauseSeq } = get();
+    if (transcript.length === 0) return;
+    if (transcript.endsWith(' ')) {
+      set({ pauseSeq: pauseSeq + 1 });
+      return;
+    }
     set({
       transcript: `${transcript} `,
       lastTokenWasWord: false,
+      pauseSeq: pauseSeq + 1,
     });
+  },
+
+  recordPause: () => {
+    const { transcript, pauseSeq } = get();
+    if (!transcript.trim()) return;
+    if (!transcript.endsWith(' ')) {
+      set({
+        transcript: `${transcript} `,
+        lastTokenWasWord: false,
+        pauseSeq: pauseSeq + 1,
+      });
+      return;
+    }
+    set({ pauseSeq: pauseSeq + 1 });
   },
 
   undoLast: () => {

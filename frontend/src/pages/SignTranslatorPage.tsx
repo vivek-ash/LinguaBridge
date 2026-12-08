@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/common/ui';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { CameraPanel } from '@/components/sign/CameraPanel';
 import { TranscriptPanel } from '@/components/sign/TranscriptPanel';
+import { SignOutputPanel } from '@/components/sign/SignOutputPanel';
 import { useCamera } from '@/features/sign/useCamera';
 import { useSignRecognizer } from '@/features/sign/useSignRecognizer';
 import { LANDMARK_VECTOR_LENGTH, PRESENCE_FLAG_COUNT } from '@/features/sign/features';
@@ -30,13 +31,17 @@ export default function SignTranslatorPage() {
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
           className="space-y-4"
         >
-          <div className="relative grid overflow-hidden panel md:grid-cols-2">
-            {/* Left panel: Camera + Hand Tracking */}
-            <CameraPanel camera={camera} onHandFrame={recognizer.onHandFrame} />
+          {/* Top row: Camera + Live English Transcript */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="overflow-hidden panel">
+              <CameraPanel camera={camera} onHandFrame={recognizer.onHandFrame} />
+            </div>
 
-            {/* Right panel: Live candidate & editable English transcript */}
             <TranscriptPanel isCameraLive={isLive} />
           </div>
+
+          {/* Bottom panel: Marigold Output (Text translation or Voice speech) */}
+          <SignOutputPanel />
 
           {import.meta.env.DEV && recognizer.mockEnabled && (
             <div

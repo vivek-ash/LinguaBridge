@@ -32,7 +32,7 @@ export function useSignRecognizer(isLive: boolean): UseSignRecognizerReturn {
   const mirror = useSignStore((s) => s.mirror);
   const confidenceThreshold = useSignStore((s) => s.confidenceThreshold);
   const commitToken = useSignStore((s) => s.commitToken);
-  const addPauseSpace = useSignStore((s) => s.addPauseSpace);
+  const recordPause = useSignStore((s) => s.recordPause);
   const setLiveCandidate = useSignStore((s) => s.setLiveCandidate);
 
   const mockEnabled = import.meta.env.DEV ? isMockModeEnabled() : false;
@@ -105,10 +105,10 @@ export function useSignRecognizer(isLive: boolean): UseSignRecognizerReturn {
         commitToken(stepRes.committedLabel);
       }
       if (stepRes.pauseTriggered) {
-        addPauseSpace();
+        recordPause();
       }
     },
-    [addPauseSpace, commitToken, setLiveCandidate]
+    [commitToken, recordPause, setLiveCandidate]
   );
 
   const onHandFrame = useCallback(
