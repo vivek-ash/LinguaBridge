@@ -152,3 +152,24 @@ Backend folder stays untouched.
 - **Open issues**: None new.
 - **Learned**: *(Waiting for Vivek's one honest line)*
 
+### SLICE M1 — Dataset audit notebook (Colab) (2026-12-08)
+- **What changed**:
+  - Added `ml/sign/__init__.py`, `ml/sign/audit.py`, `ml/sign/notebooks/01_dataset_audit.ipynb`, and `ml/sign/test_audit.py` (commit `e20927c` on `feature/sign-translator`).
+  - Configured Colab notebook to clone `feature/sign-translator`, mount Drive `MyDrive/LinguaBridgeSign`, unpack `datasets/asl` and `datasets/isl` (BSL excluded), run MediaPipe `HandLandmarker` using exact web app settings (`frontend/public/mediapipe/hand_landmarker.task`, `num_hands=2`, `min_det=0.5`, `min_pres=0.5`), and save `work/<lang>/audit_report.{json,md}`.
+- **How to run**:
+  - `python -m pytest ml/sign/test_audit.py -v` (`2/2` passed offline)
+  - Colab: run `ml/sign/notebooks/01_dataset_audit.ipynb` (`MyDrive/LinguaBridgeSign/datasets/{asl,isl}`)
+- **What I checked and saw**:
+  - **ASL** (`datasets/asl`, `archive (1).zip` + `archive (2).zip`): `92,058` images (`0` corrupt), `66` folders (`asl_alphabet_train` `200x200` `A–Z, del, nothing, space` + `asl_alphabet_test` + lowercase `asl_dataset` `400x400` `0–9, a–z` stored twice), `2,543` extra exact SHA-256 duplicates (`28` cross-class), MediaPipe `>=1` hand `66.5%` overall (`J`: `75.0%`, `Z`: `87.5%` on 40 samples; worst classes from `nothing` + tight `asl_dataset` crops).
+  - **ISL** (`datasets/isl`, `archive.zip`, root `Indian`): `42,745` images (`0` corrupt), `35` classes (`1–9, A–Z`, `1,200`–`1,447`/class), `1` exact duplicate, signer IDs unknown, MediaPipe `>=1` hand **`97.0%`** (`1 hand: 56.5%`, `2 hands: 40.5%`).
+  - **Visual & clustering findings**: Thumbnails (including `J`/`Z`) show a clearly visible, centred hand with varied backgrounds/hands across images; transitive Union-Find at Hamming `<= 4` chained `87,260` (ASL) and `14,372` (ISL) images into mega-clusters.
+- **Agreed Decisions for SLICE M2**:
+  1. **Class scope**: **ISL** keeps `35` classes (`1–9, A–Z`). **ASL** keeps `A–Z` (`26` classes) from `asl_alphabet_train` only (drop `asl_alphabet_test`, `nothing`, `del`, `space`, and all digits `0–9`).
+  2. **External ASL test set**: Deduplicated `asl_dataset` letters `a–z` (mapped to `A–Z`) reserved strictly as an external test set, never used for training or tuning.
+  3. **Splitting**: Exact SHA-256 dedupe first; verify whether consecutive file numbers form near-identical burst sequences (if yes, group by consecutive number blocks per class; otherwise use fixed-radius non-chaining leader clustering). Stratified group split `70/15/15` with fixed seed and `assert` zero group overlap across splits.
+  4. **Detection**: Same MediaPipe settings as web app; if 0 hands found, retry once with 25% border padding and log rescue count; drop remaining 0-hand samples; report per-class retention and flag any class `< 70%`.
+  5. **Classes / Augmentation / Attribution**: Omit `NONE` class for the static model (revisit after S7 live webcam test); apply horizontal flip + hand-slot swap augmentation; cite both ASL sources and the ISL source with licenses in the model card.
+  6. **Target metric**: `>= 90%` top-1 on held-out capture-group validation splits (with live multi-signer webcam verification in S7 since true dataset signer IDs are unknown).
+- **Open issues**: None blocking M2; watch ASL `0–9` visual ambiguity if digits are added later.
+- **Learned**: Visual inspection showed clearly centred hands with varied backgrounds/hands across samples, while auditing first caught mixed ASL zips, duplicate nested folders, and transitive near-duplicate chaining before training.
+
