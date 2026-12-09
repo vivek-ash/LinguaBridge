@@ -199,3 +199,21 @@ Backend folder stays untouched.
   - Training/validation/internal-test images come from few capture sessions (consecutive burst frames with median Hamming distance `1.0` and unknown signer IDs), so **offline validation/test scores will be optimistic**. True cross-signer generalization must be judged on `asl_external` (`1,733` samples across `hand1..hand5`) and live webcam verification in S7.
 - **Learned**: 25% border padding rescued `4,108` ASL, `675` ISL, and `700` external-crop samples (`56.91% -> 95.48%`), while consecutive-block splitting with a `10`-frame boundary buffer stopped burst frame leakage (`boundary_buffer_verified=True`).
 
+### SLICE M3 — Train the model (Colab T4 GPU — ASL) (2026-12-09)
+- **What changed**:
+  - Added `ml/sign/model.py` (`StaticSignMLP` with LayerNorm/GELU/Dropout at `136,346` params < `2M`, plus `SequenceSignBiGRU` for sequence mode).
+  - Added `ml/sign/train.py`: training-only augmentations (horizontal flip + Left<->Right hand-slot swap `p=0.5`, ±15° rotation, `0.9–1.1` scale, `0.015` Gaussian noise), class-balanced weights, label smoothing `0.05`, `AdamW` + `CosineAnnealingLR`, early stopping on `val macro-F1` (`patience=12`), per-epoch resumable checkpoints, and strict `train`/`val` isolation (`test` & `asl_external` untouched).
+  - Added `ml/sign/notebooks/03_train.ipynb` and `ml/sign/test_train.py`. *(ISL intentionally not trained yet — awaiting M4 first.)*
+- **How to run**:
+  - `python -m pytest ml/sign/ -v` (`9/9` passed offline in `15.80s`)
+  - Colab T4 GPU: run `ml/sign/notebooks/03_train.ipynb` (`MyDrive/LinguaBridgeSign/work/asl/train/`)
+- **What I checked and saw (T4 GPU run — ASL `26` classes `A–Z`)**:
+  - **Best epoch**: `32 / 44` (early-stopped cleanly; `train=38,367`, `val=8,864`)
+  - **Best Val Macro-F1**: **`97.92%`** | **Best Val Acc**: **`98.04%`**
+  - **Train @ Best Epoch (clean eval / aug epoch)**: Acc `99.12%` / `98.26%`, Macro-F1 `99.02%` / `98.13%`
+  - **Train vs Val Gap (clean eval)**: ~`1%` (`+1.08%` Acc, `+1.10%` Macro-F1)
+  - **Weakest Val Letters (recall)**: `N` (`90.7%`), `U` (`90.7%`), `J` (`94.1%`), `M` (`94.8%`), `F` (`95.1%`)
+- **Open issues / Honest Caveat**:
+  - `val` shares capture sessions with `train` (`asl_alphabet_train`), so `98.04%` val accuracy / `97.92%` macro-F1 confirms healthy optimization without overfitting, **not** unseen-person generalization. Held-out internal `test` (`8,751`) and external `asl_external` (`1,733` samples across `hand1..hand5`) evaluations in **M4** are the real indicators before training ISL.
+- **Learned**: Class-weighted label-smoothed CrossEntropy + flip/slot-swap & geometric augmentations kept train-vs-val gap at ~`1%` across all `26` ASL letters, leaving closed-fist (`N`, `M`) and crossed-finger (`U`) shapes as the lowest-recall letters at `> 90%`.
+
