@@ -139,7 +139,7 @@ def test_extract_resumable_padding_dedupe_and_leak_free_split(tmp_path: Path) ->
 
 
 def test_consecutive_burst_block_split_and_external_scope(tmp_path: Path) -> None:
-    from ml.sign.split import assign_split_groups
+    from ml.sign.split import DROPPED_BUFFER_GROUP, assign_split_groups, format_and_save_retention_table
 
     # Simulate ISL/ASL consecutive burst frames where consecutive numbers share identical/near-identical dHash
     # across each 25-frame burst while non-consecutive bursts differ strongly (different bit patterns)
@@ -166,17 +166,54 @@ def test_consecutive_burst_block_split_and_external_scope(tmp_path: Path) -> Non
     )
     assert split_key == "consecutive_number_block"
     assert stats["consecutive_check"]["is_consecutive_near_identical"] is True
-    assert len(set(groups)) >= 12
+    active_groups = {g for g in groups if g != DROPPED_BUFFER_GROUP}
+    assert len(active_groups) >= 12
+    assert stats["block_config"]["dropped_boundary_buffer_count"] > 0
 
-    # Verify asl_external picks asl_dataset letters a-z and drops digits 0-9
+    # Verify full buffered split end-to-end on synthetic consecutive .npz
+    burst_npz = tmp_path / "burst_features.npz"
+    n_tot = len(y_labels)
+    np.savez_compressed(
+        burst_npz,
+        X=np.zeros((n_tot, 1, FRAME_FEATURE_LENGTH), dtype=np.float32),
+        y=np.asarray([0 if c == "A" else 1 for c in y_labels], dtype=np.int64),
+        class_names=np.asarray(["A", "B"], dtype=str),
+        y_labels=np.asarray(y_labels, dtype=str),
+        source_file=np.asarray(source_files, dtype=str),
+        signer_id=np.asarray(["unknown"] * n_tot, dtype=str),
+        video_id=np.asarray([""] * n_tot, dtype=str),
+        frame_index=np.zeros(n_tot, dtype=np.int64),
+        sha256=np.asarray([f"sha_{i}" for i in range(n_tot)], dtype=str),
+        dhash64=np.asarray(dhashes, dtype=np.uint64),
+        num_hands=np.ones(n_tot, dtype=np.int32),
+        rescued_by_padding=np.zeros(n_tot, dtype=bool),
+    )
+    split_res = create_dataset_split(burst_npz, seed=42)
+    assert split_res["leak_check"]["leak_check_passed"] is True
+    assert split_res["leak_check"]["boundary_buffer_verified"] is True
+    assert split_res["counts"]["dropped_boundary_buffer"] > 0
+    assert (
+        split_res["counts"]["train"]
+        + split_res["counts"]["val"]
+        + split_res["counts"]["test"]
+        + split_res["counts"]["dropped_boundary_buffer"]
+        == n_tot
+    )
+
+    # Verify asl_external picks asl_dataset letters a-z and drops digits 0-9 + retention table helper
     ext_root = tmp_path / "ext_src" / "asl_dataset" / "asl_dataset"
     _write_test_img(ext_root / "a" / "hand1_a.png", (20, 30, 40), 1)
     _write_test_img(ext_root / "0" / "hand1_0.png", (20, 30, 40), 2)
+    ext_dir = tmp_path / "work" / "asl_external"
     ext_res = run_extraction(
         lang="asl_external",
         source_dir=tmp_path / "ext_src",
-        output_dir=tmp_path / "work" / "asl_external",
+        output_dir=ext_dir,
         detector=_MockPaddingDetector(),
     )
     assert ext_res["summary"]["class_names"] == ["A"]
     assert ext_res["summary"]["num_classes"] == 1
+    ret = format_and_save_retention_table(ext_dir / "extract_summary.json")
+    assert Path(ret["markdown_path"]).exists()
+    assert Path(ret["csv_path"]).exists()
+    assert "| `A` |" in ret["markdown"]

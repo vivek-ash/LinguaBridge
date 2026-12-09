@@ -23,6 +23,7 @@ from ml.sign.audit import natural_sort_key
 
 DEFAULT_RATIOS: tuple[float, float, float] = (0.70, 0.15, 0.15)
 TRAILING_INT_RE = re.compile(r"^(.*?)(\d+)$")
+DROPPED_BUFFER_GROUP = "__DROPPED_BUFFER__"
 
 # 7 non-overlapping bit slices covering all 64 bits -> pigeonhole guarantee for Hamming <= 6
 _LEADER_BANDS: tuple[tuple[int, int], ...] = (
@@ -119,8 +120,9 @@ def _assign_consecutive_block_groups(
     min_blocks_per_class: int = 20,
     max_block_size: int = 60,
     max_num_gap: int = 5,
-) -> list[str]:
-    """Groups samples into contiguous numeric index blocks per class/prefix."""
+    min_boundary_buffer: int = 10,
+) -> tuple[list[str], dict[str, Any]]:
+    """Groups samples into contiguous numeric index blocks per class/prefix with boundary buffers."""
     n = len(y_labels)
     group_ids = [""] * n
     by_class_prefix: dict[tuple[str, str], list[tuple[int, int]]] = defaultdict(list)
@@ -134,21 +136,67 @@ def _assign_consecutive_block_groups(
             by_class_prefix[(lbl, prefix)].append((num, idx))
 
     class_totals = Counter(y_labels)
+    block_sizes_used: dict[str, int] = {}
+    buffer_sizes_used: dict[str, int] = {}
+    total_dropped_buffer = 0
+
     for (lbl, prefix), items in sorted(by_class_prefix.items()):
         items.sort(key=lambda x: x[0])
         block_size = max(5, min(max_block_size, max(1, class_totals[lbl] // min_blocks_per_class)))
-        block_idx = 0
-        count_in_block = 0
+        buffer_size = (
+            min_boundary_buffer
+            if block_size >= 2 * min_boundary_buffer
+            else max(1, block_size // 2)
+        )
+        block_sizes_used[lbl] = block_size
+        buffer_sizes_used[lbl] = buffer_size
+
+        # Partition sorted items into contiguous runs separated by numeric gaps > max_num_gap
+        runs: list[list[tuple[int, int]]] = []
+        current_run: list[tuple[int, int]] = []
         prev_num: int | None = None
         for num, sample_idx in items:
-            if prev_num is not None and ((num - prev_num) > max_num_gap or count_in_block >= block_size):
-                block_idx += 1
-                count_in_block = 0
-            group_ids[sample_idx] = f"blk::{lbl}::{prefix or '_'}::{block_idx}"
-            count_in_block += 1
+            if prev_num is not None and (num - prev_num) > max_num_gap:
+                runs.append(current_run)
+                current_run = []
+            current_run.append((num, sample_idx))
             prev_num = num
+        if current_run:
+            runs.append(current_run)
 
-    return group_ids
+        block_idx = 0
+        for run in runs:
+            run_len = len(run)
+            pos = 0
+            while pos < run_len:
+                end_keep = min(run_len, pos + block_size)
+                gid = f"blk::{lbl}::{prefix or '_'}::{block_idx}"
+                for k in range(pos, end_keep):
+                    group_ids[run[k][1]] = gid
+
+                if end_keep < run_len:
+                    end_buf = min(run_len, end_keep + buffer_size)
+                    for k in range(end_keep, end_buf):
+                        group_ids[run[k][1]] = DROPPED_BUFFER_GROUP
+                        total_dropped_buffer += 1
+                    pos = end_buf
+                else:
+                    pos = end_keep
+                block_idx += 1
+
+    unique_bs = sorted(set(block_sizes_used.values()))
+    unique_buf = sorted(set(buffer_sizes_used.values()))
+    block_meta = {
+        "block_size_min": unique_bs[0] if unique_bs else 0,
+        "block_size_max": unique_bs[-1] if unique_bs else 0,
+        "boundary_buffer_min": unique_buf[0] if unique_buf else 0,
+        "boundary_buffer_max": unique_buf[-1] if unique_buf else 0,
+        "dropped_boundary_buffer_count": total_dropped_buffer,
+        "max_num_gap": max_num_gap,
+        "block_size_by_class": {k: block_sizes_used[k] for k in sorted(block_sizes_used, key=natural_sort_key)},
+        "buffer_size_by_class": {k: buffer_sizes_used[k] for k in sorted(buffer_sizes_used, key=natural_sort_key)},
+    }
+    return group_ids, block_meta
 
 
 def _assign_leader_cluster_groups(
@@ -223,11 +271,16 @@ def assign_split_groups(
 
     # 3. Unknown signers on static images: consecutive-number blocks if burst, else leader clusters
     if consec_stats["is_consecutive_near_identical"]:
-        groups = _assign_consecutive_block_groups(y_labels, source_files)
+        groups, block_meta = _assign_consecutive_block_groups(y_labels, source_files)
+        active_groups = {g for g in groups if g != DROPPED_BUFFER_GROUP}
         return (
             groups,
             "consecutive_number_block",
-            {"consecutive_check": consec_stats, "num_unique_groups": len(set(groups))},
+            {
+                "consecutive_check": consec_stats,
+                "num_unique_groups": len(active_groups),
+                "block_config": block_meta,
+            },
         )
 
     groups, num_leaders = _assign_leader_cluster_groups(dhashes, radius=leader_radius)
@@ -251,6 +304,8 @@ def stratified_group_split(
 
     group_to_indices: dict[str, list[int]] = defaultdict(list)
     for idx, gid in enumerate(group_ids):
+        if gid == DROPPED_BUFFER_GROUP:
+            continue
         group_to_indices[gid].append(idx)
 
     # Assign each group to its majority class stratum
@@ -307,22 +362,31 @@ def assert_no_leak(
     source_files: Sequence[str],
     sha256s: Sequence[str],
     total_n: int,
+    y_labels: Sequence[str] | None = None,
+    split_key_used: str = "",
+    block_config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Hard assertion verifying disjoint splits across indices, groups, source files, and SHA-256."""
-    tr_set, va_set, te_set = set(train_idx), set(val_idx), set(test_idx)
+    """Hard assertion verifying disjoint splits across indices, groups, source files, SHA-256, and block gaps."""
+    dropped_idx = [i for i, gid in enumerate(group_ids) if gid == DROPPED_BUFFER_GROUP]
+    tr_set, va_set, te_set, dr_set = set(train_idx), set(val_idx), set(test_idx), set(dropped_idx)
     assert len(tr_set) == len(train_idx), "Duplicate indices inside train split"
     assert len(va_set) == len(val_idx), "Duplicate indices inside val split"
     assert len(te_set) == len(test_idx), "Duplicate indices inside test split"
     assert tr_set.isdisjoint(va_set) and tr_set.isdisjoint(te_set) and va_set.isdisjoint(te_set), (
         "Index overlap across splits"
     )
-    assert len(tr_set) + len(va_set) + len(te_set) == total_n, (
-        f"Split sizes do not cover dataset: {len(tr_set)+len(va_set)+len(te_set)} != {total_n}"
+    assert tr_set.isdisjoint(dr_set) and va_set.isdisjoint(dr_set) and te_set.isdisjoint(dr_set), (
+        "Boundary buffer dropped index leaked into split"
+    )
+    assert len(tr_set) + len(va_set) + len(te_set) + len(dr_set) == total_n, (
+        f"Split + buffer sizes do not cover dataset: "
+        f"{len(tr_set) + len(va_set) + len(te_set) + len(dr_set)} != {total_n}"
     )
 
     tr_groups = {group_ids[i] for i in train_idx}
     va_groups = {group_ids[i] for i in val_idx}
     te_groups = {group_ids[i] for i in test_idx}
+    assert DROPPED_BUFFER_GROUP not in (tr_groups | va_groups | te_groups)
     assert tr_groups.isdisjoint(va_groups), "Group leak between train and val"
     assert tr_groups.isdisjoint(te_groups), "Group leak between train and test"
     assert va_groups.isdisjoint(te_groups), "Group leak between val and test"
@@ -341,11 +405,54 @@ def assert_no_leak(
     assert tr_sha.isdisjoint(te_sha), "SHA-256 duplicate leak between train and test"
     assert va_sha.isdisjoint(te_sha), "SHA-256 duplicate leak between val and test"
 
+    boundary_buffer_verified = False
+    if split_key_used == "consecutive_number_block" and y_labels is not None and block_config:
+        split_of: dict[int, str] = {}
+        for i in train_idx:
+            split_of[i] = "train"
+        for i in val_idx:
+            split_of[i] = "val"
+        for i in test_idx:
+            split_of[i] = "test"
+
+        by_seq: dict[tuple[str, str], list[tuple[int, int]]] = defaultdict(list)
+        for idx, (lbl, src) in enumerate(zip(y_labels, source_files)):
+            parsed = _parse_numeric_stem(src)
+            if parsed is not None:
+                by_seq[(lbl, parsed[0])].append((parsed[1], idx))
+
+        buf_map = block_config.get("buffer_size_by_class", {})
+        max_gap = int(block_config.get("max_num_gap", 5))
+        for (lbl, _), seq_items in by_seq.items():
+            seq_items.sort(key=lambda x: x[0])
+            expected_buf = int(buf_map.get(lbl, 10))
+            last_kept_pos: int | None = None
+            last_kept_split: str | None = None
+            prev_num: int | None = None
+            for pos, (num, sample_idx) in enumerate(seq_items):
+                if prev_num is not None and (num - prev_num) > max_gap:
+                    last_kept_pos = None
+                    last_kept_split = None
+                prev_num = num
+                cur_split = split_of.get(sample_idx)
+                if cur_split is None:
+                    continue
+                if last_kept_pos is not None and last_kept_split != cur_split:
+                    assert (pos - last_kept_pos - 1) >= expected_buf, (
+                        f"Boundary buffer violation in {lbl}: {last_kept_split}@{last_kept_pos} vs "
+                        f"{cur_split}@{pos} (expected >= {expected_buf} dropped in between)"
+                    )
+                last_kept_pos = pos
+                last_kept_split = cur_split
+        boundary_buffer_verified = True
+
     return {
         "leak_check_passed": True,
         "group_overlap": 0,
         "source_file_overlap": 0,
         "sha256_overlap": 0,
+        "dropped_boundary_buffer": len(dropped_idx),
+        "boundary_buffer_verified": boundary_buffer_verified,
         "unique_groups": {"train": len(tr_groups), "val": len(va_groups), "test": len(te_groups)},
     }
 
@@ -384,6 +491,7 @@ def create_dataset_split(
         ratios=ratios,
         seed=seed,
     )
+    dropped_idx = [i for i, gid in enumerate(group_ids) if gid == DROPPED_BUFFER_GROUP]
 
     leak_report = assert_no_leak(
         train_idx=train_idx,
@@ -393,14 +501,23 @@ def create_dataset_split(
         source_files=source_files,
         sha256s=sha256s,
         total_n=len(y_labels),
+        y_labels=y_labels,
+        split_key_used=split_key_used,
+        block_config=group_stats.get("block_config"),
     )
 
     per_class: dict[str, dict[str, int]] = {}
     tr_cls = Counter(y_labels[i] for i in train_idx)
     va_cls = Counter(y_labels[i] for i in val_idx)
     te_cls = Counter(y_labels[i] for i in test_idx)
+    dr_cls = Counter(y_labels[i] for i in dropped_idx)
     for cls in class_names:
-        per_class[cls] = {"train": tr_cls[cls], "val": va_cls[cls], "test": te_cls[cls]}
+        per_class[cls] = {
+            "train": tr_cls[cls],
+            "val": va_cls[cls],
+            "test": te_cls[cls],
+            "dropped_buffer": dr_cls[cls],
+        }
 
     out_path = Path(output_json) if output_json is not None else features_npz.parent / "split.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -414,6 +531,8 @@ def create_dataset_split(
         "leak_check": leak_report,
         "counts": {
             "total": len(y_labels),
+            "dropped_boundary_buffer": len(dropped_idx),
+            "kept_after_buffer": len(train_idx) + len(val_idx) + len(test_idx),
             "train": len(train_idx),
             "val": len(val_idx),
             "test": len(test_idx),
@@ -422,9 +541,75 @@ def create_dataset_split(
         "train_indices": train_idx,
         "val_indices": val_idx,
         "test_indices": test_idx,
+        "dropped_buffer_indices": dropped_idx,
     }
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return payload
+
+
+def format_and_save_retention_table(
+    summary_json: Path,
+    output_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Formats full per-class retention table from extract_summary.json and writes .md + .csv to Drive."""
+    import csv
+
+    summary_json = Path(summary_json)
+    summary = json.loads(summary_json.read_text(encoding="utf-8"))
+    lang = str(summary.get("language", summary_json.parent.name)).upper()
+    det = summary.get("detection", {})
+    per_cls = det.get("per_class_retention", {})
+
+    out_dir = Path(output_dir) if output_dir is not None else summary_json.parent
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    lines = [
+        f"## Full Per-Class Retention Table — {lang}",
+        "",
+        "| Class | After Dedupe | Initial Detected | Rescued (+25% pad) | Final Kept | Dropped (0 hand) | Retention % | Flag (<70%) |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |",
+    ]
+    csv_rows: list[list[Any]] = [
+        ["class", "total_after_dedupe", "initial_detected", "rescued_by_padding", "kept", "dropped_zero_hands", "retention_pct", "below_70_flag"]
+    ]
+
+    tot_after = tot_init = tot_resc = tot_kept = tot_drop = 0
+    for cls in sorted(per_cls.keys(), key=natural_sort_key):
+        r = per_cls[cls]
+        after = int(r["total_after_dedupe"])
+        init = int(r["initial_detected"])
+        resc = int(r["rescued_by_padding"])
+        kept = int(r["kept"])
+        drop = int(r["dropped_zero_hands"])
+        pct = float(r["retention_pct"])
+        flag = "BELOW 70%" if pct < 70.0 else ""
+        lines.append(f"| `{cls}` | {after} | {init} | {resc} | {kept} | {drop} | {pct:.1f}% | {flag} |")
+        csv_rows.append([cls, after, init, resc, kept, drop, pct, bool(flag)])
+        tot_after += after
+        tot_init += init
+        tot_resc += resc
+        tot_kept += kept
+        tot_drop += drop
+
+    tot_pct = round(100.0 * tot_kept / tot_after, 2) if tot_after else 0.0
+    lines.append(
+        f"| **TOTAL ({len(per_cls)})** | **{tot_after}** | **{tot_init}** | **{tot_resc}** | "
+        f"**{tot_kept}** | **{tot_drop}** | **{tot_pct:.2f}%** | |"
+    )
+    markdown_text = "\n".join(lines) + "\n"
+
+    md_path = out_dir / "retention_table.md"
+    csv_path = out_dir / "retention_table.csv"
+    md_path.write_text(markdown_text, encoding="utf-8")
+    with csv_path.open("w", encoding="utf-8", newline="") as f:
+        csv.writer(f).writerows(csv_rows)
+
+    return {
+        "language": lang,
+        "markdown": markdown_text,
+        "markdown_path": str(md_path),
+        "csv_path": str(csv_path),
+    }
 
 
 def main(argv: Iterable[str] | None = None) -> int:
@@ -441,7 +626,11 @@ def main(argv: Iterable[str] | None = None) -> int:
         seed=args.seed,
         leader_radius=args.leader_radius,
     )
-    summary = {k: v for k, v in res.items() if k not in ("train_indices", "val_indices", "test_indices")}
+    summary = {
+        k: v
+        for k, v in res.items()
+        if k not in ("train_indices", "val_indices", "test_indices", "dropped_buffer_indices")
+    }
     print(json.dumps(summary, indent=2))
     return 0
 
