@@ -173,3 +173,29 @@ Backend folder stays untouched.
 - **Open issues**: None blocking M2; watch ASL `0–9` visual ambiguity if digits are added later.
 - **Learned**: Visual inspection showed clearly centred hands with varied backgrounds/hands across samples, while auditing first caught mixed ASL zips, duplicate nested folders, and transitive near-duplicate chaining before training.
 
+### SLICE M2 — Keypoint extraction, shared features, leak-free splits, golden fixtures (2026-12-09)
+- **What changed**:
+  - Added `ml/sign/features.py` implementing `docs/sign-translator/FEATURES.md` (`normalize_hand`, `extract_frame_features`, `flip_frame_features`, `build_feature_window`, `mediapipe_result_to_frame`, `build_golden_fixtures`).
+  - Added `ml/sign/extract.py`: resumable MediaPipe `HandLandmarker` extraction (web app `hand_landmarker.task` + `0.5` thresholds) with M1 class filters, exact SHA-256 deduplication, `25%` border-padding retry on 0-hand images, chunk caching on Drive (`1000` samples/chunk), and `.npz` export (`X [N, T, 128]`, `y`, `source_file`, `signer_id`, `video_id`, `frame_index`, `sha256`, `dhash64`).
+  - Added `ml/sign/split.py`: consecutive-number frame-similarity checker + `consecutive_number_block` / non-chaining leader cluster splitting (`70/15/15`, seed `42`), `10`-frame boundary buffer exclusion at every block boundary (`block_size // 2` when small), hard `assert_no_leak` + `boundary_buffer_verified` assertions, and `format_and_save_retention_table` (`retention_table.{md,csv}`).
+  - Added `ml/sign/notebooks/02_extract_features.ipynb`, `ml/sign/notebooks/02b_recompute_splits_and_retention.ipynb`, `ml/sign/test_features_and_split.py`, `frontend/src/features/sign/golden.test.ts`, and real-capture `frontend/src/features/sign/__fixtures__/golden.json` (`20` samples).
+- **How to run**:
+  - `python -m pytest ml/sign/ -v` (`6/6` passed offline in `2.06s`)
+  - `cd frontend; npm run test` (`4` files, `22/22` passed including `golden.test.ts` `<= 1e-6` parity on `20` samples)
+  - Colab: `02_extract_features.ipynb` then `02b_recompute_splits_and_retention.ipynb` (`MyDrive/LinguaBridgeSign/work/{isl,asl,asl_external}/`)
+- **What I checked and saw**:
+  - **ISL (`[42346, 1, 128]`, `35` classes `1–9, A–Z`)**:
+    - Dedupe: `42,745 -> 42,744` (`1` duplicate dropped).
+    - Retention: `41,671` (`97.49%`) initial + `675` rescued (`25%` padding) = **`42,346` (`99.07%`)**, `398` dropped (`0` classes `< 70%`; lowest `Q` = `73.9%`; full table saved to `work/isl/retention_table.{md,csv}`).
+    - Buffered split (`consecutive_number_block`, `block_size=44..60`, `boundary_buffer=10`): `dropped_boundary_buffer=5,955`, `kept_after_buffer=36,391` -> **`train=23,641 / val=6,370 / test=6,380`** (`leak_check=PASSED`, `boundary_buffer_verified=True`).
+  - **ASL (`[64510, 1, 128]`, `26` classes `A–Z` from `asl_alphabet_train`)**:
+    - Dedupe: `78,000 -> 78,000`.
+    - Retention: `60,402` (`77.44%`) initial + `4,108` rescued (`25%` padding) = **`64,510` (`82.71%`)**, `13,490` dropped (flagged `< 70%`: `M` = `62.4%` / `1,873` kept, `N` = `48.3%` / `1,448` kept; full table saved to `work/asl/retention_table.{md,csv}`).
+    - Buffered split (`consecutive_number_block`, `block_size=60..60`, `boundary_buffer=10`): `dropped_boundary_buffer=8,528`, `kept_after_buffer=55,982` -> **`train=38,367 / val=8,864 / test=8,751`** (`leak_check=PASSED`, `boundary_buffer_verified=True`).
+  - **ASL_EXTERNAL (`[1733, 1, 128]`, `26` classes `A–Z` from `asl_dataset`, external test only)**:
+    - Dedupe: `1,815 -> 1,815`; retention jumped from `1,033` (`56.91%`) + `700` rescued = **`1,733` (`95.48%`)**, `82` dropped (`0` classes `< 70%`; lowest `Q` = `70.0%`; saved to `work/asl_external/retention_table.{md,csv}`).
+  - **Golden parity**: `npm run test` passed `22/22` (`golden.test.ts` verified Python-vs-TypeScript parity within `<= 1e-6` across `8` edge cases + `8` ISL + `4` ASL captures).
+- **Open issues / Honest Caveat**:
+  - Training/validation/internal-test images come from few capture sessions (consecutive burst frames with median Hamming distance `1.0` and unknown signer IDs), so **offline validation/test scores will be optimistic**. True cross-signer generalization must be judged on `asl_external` (`1,733` samples across `hand1..hand5`) and live webcam verification in S7.
+- **Learned**: 25% border padding rescued `4,108` ASL, `675` ISL, and `700` external-crop samples (`56.91% -> 95.48%`), while consecutive-block splitting with a `10`-frame boundary buffer stopped burst frame leakage (`boundary_buffer_verified=True`).
+
