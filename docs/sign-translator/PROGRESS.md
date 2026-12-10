@@ -217,3 +217,26 @@ Backend folder stays untouched.
   - `val` shares capture sessions with `train` (`asl_alphabet_train`), so `98.04%` val accuracy / `97.92%` macro-F1 confirms healthy optimization without overfitting, **not** unseen-person generalization. Held-out internal `test` (`8,751`) and external `asl_external` (`1,733` samples across `hand1..hand5`) evaluations in **M4** are the real indicators before training ISL.
 - **Learned**: Class-weighted label-smoothed CrossEntropy + flip/slot-swap & geometric augmentations kept train-vs-val gap at ~`1%` across all `26` ASL letters, leaving closed-fist (`N`, `M`) and crossed-finger (`U`) shapes as the lowest-recall letters at `> 90%`.
 
+### SLICE M4 — Evaluate and calibrate (ASL) (2026-12-10)
+- **What changed**:
+  - Added `ml/sign/evaluate.py`, `ml/sign/notebooks/04_evaluate.ipynb`, and `ml/sign/test_evaluate.py` (commit `f04c2b2` on `feature/sign-translator`).
+  - Fitted temperature scaling and confidence threshold strictly on `val`; evaluated internal `test` once and `asl_external` strictly separately; accounted for MediaPipe 0-hand drops in end-to-end accuracy; tested landmark robustness and image brightness; benchmarked CPU latency.
+- **How to run**:
+  - `python -m pytest ml/sign/ -v` (`10/10` passed offline in `11.23s`)
+  - Colab: run `ml/sign/notebooks/04_evaluate.ipynb` -> saves `work/asl/eval/{eval_report.json, eval_report.md, calibration_reliability.png, confusion_matrix_*.png, worst_classes_*.png}`
+- **What I checked and saw (ASL evaluation — zero test/external tuning)**:
+  - **Calibration (`val` only)**: `T = 0.7691` (`Val NLL 0.09838 -> 0.07982`, `Val ECE 0.02875 -> 0.00424`), threshold **`tau = 0.72`** (`98.22%` val coverage / `99.00%` accepted precision); CPU latency `0.2228 ms` p50 (`0.3033 ms` p95).
+  - **Internal `TEST` (`8,751` kept / `10,603` pre-drop)**:
+    - Classifier-only: **`97.82%` Top-1** (`GO`), `99.39%` Top-3, `97.67%` Macro-F1; at `tau=0.72`, `97.79%` coverage / `99.01%` accepted precision (`ECE 0.00502`).
+    - End-to-End (counting `1,852` 0-hand MediaPipe drops as errors): **`80.73%` Top-1** (`NO-GO`), `80.92%` Macro-Recall.
+    - Landmark robustness: clean `97.82%`, mirror swap `97.26%`, `+12°` `97.41%`, `-12°` `96.41%`, noise `0.02` `97.78%`.
+    - Brightness (`n=200` end-to-end): normal `93.0%` (`95.5%` MP det), darker `0.55x` `85.5%` (`88.0%` MP det), brighter `1.45x` `88.5%` (`92.0%` MP det).
+  - **External Test (`asl_external`, `1,733` kept / `1,815` pre-drop)**:
+    - Classifier-only: **`71.32%` Top-1** (`NO-GO`), `81.53%` Top-3, `66.45%` Macro-F1.
+    - End-to-End (counting `82` 0-hand drops out of `1,815`): **`68.10%` Top-1** (`NO-GO`), `67.91%` Macro-Recall.
+    - Calibration warning on unseen signers: at `tau=0.72`, coverage `85.98%` / accepted precision `77.18%`, **`ECE = 0.18855`** (over-confident on new signers).
+    - **Failing letters on external**: `D` (`0.0%`), `N` (`0.0%`), `T` (`0.0%`), `Z` (`0.0%`), `M` (`3.2%`), `C` (`41.0%`), `U` (`58.6%`), `X` (`60.3%`). Root cause: training data (`asl_alphabet_train`) is effectively **one signer** (memorizes single-signer hand tilts/thumb tuck), and **`Z` is a motion letter** inconsistently captured in static frames.
+- **Decision (Option A)**:
+  - Accept ASL with documented limits (no numbers altered, zero test/external tuning) and proceed to **M5** export for ASL (`Do not train ISL yet`).
+- **Learned**: Calibration on single-signer `val` (`ECE 0.00424`) does not carry to unseen signers (`external ECE 0.18855`), and `17.47%` MediaPipe 0-hand drops pull `97.82%` classifier accuracy down to `80.73%` end-to-end.
+
