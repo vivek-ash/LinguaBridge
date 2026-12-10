@@ -31,6 +31,9 @@ ml/models/
 ml/data/*.tsv
 ml/data/*.csv
 *.onnx
+!frontend/public/models/sign/
+!frontend/public/models/sign/*.onnx
+!frontend/public/models/sign/**/*.onnx
 *.ct2/
 *.bin
 *.safetensors
