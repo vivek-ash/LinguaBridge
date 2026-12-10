@@ -240,3 +240,20 @@ Backend folder stays untouched.
   - Accept ASL with documented limits (no numbers altered, zero test/external tuning) and proceed to **M5** export for ASL (`Do not train ISL yet`).
 - **Learned**: Calibration on single-signer `val` (`ECE 0.00424`) does not carry to unseen signers (`external ECE 0.18855`), and `17.47%` MediaPipe 0-hand drops pull `97.82%` classifier accuracy down to `80.73%` end-to-end.
 
+### SLICE M5 — Export ONNX and manifest (ASL) (2026-12-10)
+- **What changed**:
+  - Added `ml/sign/export.py`, `ml/sign/notebooks/05_export.ipynb`, `ml/sign/test_export.py`, `ml/sign/model_card.md`, and Rule 0 `.gitignore` negation lines (`!frontend/public/models/sign/`, `!frontend/public/models/sign/*.onnx`, `!frontend/public/models/sign/**/*.onnx`) in commit `ffd684d`.
+  - Exported `asl.onnx` (`opset 17`, fixed `T=1`, dynamic `batch`, input `x`, output `logits`), `labels.json`, `asl_manifest_entry.json`, and `manifest.json` from Colab bundle into `frontend/public/models/sign/`.
+- **How to run**:
+  - `python -m pytest ml/sign/ -v` (`11/11` passed offline in `12.33s`)
+  - `cd frontend; npm run test` (`4` files, `22/22` passed)
+  - Colab: `ml/sign/notebooks/05_export.ipynb` -> `MyDrive/LinguaBridgeSign/work/asl/export/asl_web_bundle.zip`
+- **What I checked and saw**:
+  - **ONNX File Size**: `asl.onnx` = `550,108` bytes (**`0.525 MB`** < `10 MB`).
+  - **PyTorch vs ONNXRuntime Parity (`200` `val` samples)**: `argmax_mismatches = 0` (`100.0%`), `max_abs_diff = 1.91e-06` (`< 1e-4`), `batch=1` diff `4.77e-07`.
+  - **Manifest & Model Card**: populated `temperature = 0.7691`, `confidence_threshold = 0.72` (fitted on `val`), M4 internal/external metrics, `known_weak_classes` (`D, N, T, Z, M, C, U, X, F, V`), explicit over-confidence warning (`external_test ECE = 0.18855`), limitations, and both ASL dataset citations & licences (`grassknoted/asl-alphabet` `GPL-2.0`, `prathumarikeri/american-sign-language-09az` `CC BY 4.0`).
+  - **Gitignore check**: `git check-ignore -v frontend/public/models/sign/asl.onnx` verified negation un-ignores `asl.onnx`.
+  - **Frontend assets verified**: extracted into `frontend/public/models/sign/` (`asl.onnx`, `labels.json`, `manifest.json`, `asl_manifest_entry.json`), smoke-tested `InferenceSession` (`logits (1, 26)`), and `npm run test` passed `22/22`.
+- **Open issues**: ISL intentionally paused until S7 live ASL webcam verification runs cleanly.
+- **Learned**: Fixed-`T` (`1`) FP32 `StaticSignMLP` exported at `0.525 MB` with `1.91e-06` PyTorch parity, eliminating any need to risk quantization drift in the browser bundle.
+

@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "models": {
+    "asl": {
+      "language": "asl",
+      "mode": "static",
+      "T": 1,
+      "stride": 1,
+      "feature_spec": "docs/sign-translator/FEATURES.md",
+      "feature_spec_version": "1.0",
+      "feature_length": 128,
+      "pose": false,
+      "model_file": "asl.onnx",
+      "labels_file": "labels.json",
+      "size_bytes": 550108,
+      "size_mb": 0.5246,
+      "param_count": 136346,
+      "num_classes": 26,
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "J",
+        "K",
+        "L",
+        "M",
+        "N",
+        "O",
+        "P",
+        "Q",
+        "R",
+        "S",
+        "T",
+        "U",
+        "V",
+        "W",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "temperature": 0.7691,
+      "confidence_threshold": 0.72,
+      "calibration_fitted_on": "val",
+      "calibration_warning": "Over-confident on unseen signers: calibrated on single-signer VAL (ECE 0.00424), but external_test ECE is 0.18855 (~0.19) with accepted precision 77.18% at tau=0.72.",
+      "metrics": {
+        "val_calibration": {
+          "val_coverage_pct": 98.22,
+          "val_accepted_precision_pct": 99.0,
+          "val_ece_after": 0.00424
+        },
+        "internal_test": {
+          "samples_evaluated": 8751,
+          "classifier_top1": 0.97817,
+          "classifier_top3": 0.99394,
+          "classifier_macro_f1": 0.97674,
+          "end_to_end_top1": 0.80732,
+          "end_to_end_macro_recall": 0.80921,
+          "pre_drop_total_samples": 10603,
+          "coverage_at_threshold": 97.79,
+          "accepted_precision_at_threshold": 99.01,
+          "ece": 0.00502,
+          "verdict": {
+            "set": "internal_test",
+            "target_pct": 90.0,
+            "classifier_top1_pct": 97.82,
+            "end_to_end_top1_pct": 80.73,
+            "classifier_gate": "GO",
+            "end_to_end_gate": "NO-GO",
+            "overall_gate": "NO-GO",
+            "recommendations": [
+              "MediaPipe 0-hand drop bottleneck on internal_test: classifier-only is 97.82%, but end-to-end drops to 80.73% because 1852/10603 images yielded 0 hands. Do NOT relax MediaPipe thresholds blindly; add varied-scale / partial-occlusion / lighting-balanced capture frames or document camera distance/framing UX."
+            ]
+          }
+        },
+        "external_test": {
+          "samples_evaluated": 1733,
+          "classifier_top1": 0.71321,
+          "classifier_top3": 0.81535,
+          "classifier_macro_f1": 0.66446,
+          "end_to_end_top1": 0.68099,
+          "end_to_end_macro_recall": 0.67912,
+          "pre_drop_total_samples": 1815,
+          "coverage_at_threshold": 85.98,
+          "accepted_precision_at_threshold": 77.18,
+          "ece": 0.18855,
+          "verdict": {
+            "set": "external_test",
+            "target_pct": 90.0,
+            "classifier_top1_pct": 71.32,
+            "end_to_end_top1_pct": 68.1,
+            "classifier_gate": "NO-GO",
+            "end_to_end_gate": "NO-GO",
+            "overall_gate": "NO-GO",
+            "recommendations": [
+              "MediaPipe 0-hand drop bottleneck on external_test: classifier-only is 71.32%, but end-to-end drops to 68.10% because 82/1815 images yielded 0 hands. Do NOT relax MediaPipe thresholds blindly; add varied-scale / partial-occlusion / lighting-balanced capture frames or document camera distance/framing UX.",
+              "Classifier Top-1 on external_test is 71.32% (< 90%). Collect diverse multi-signer webcam data matching real camera angle/background (current train data comes from few capture sessions); focus on weakest classes [D (0.0%), N (0.0%), T (0.0%), Z (0.0%), M (3.2%)] and top confusions [D->X (70), T->S (59), N->S (50), M->E (39), Z->X (30)]."
+            ]
+          }
+        },
+        "cpu_latency": {
+          "runs": 400,
+          "mean_ms": 0.2311,
+          "p50_ms": 0.2228,
+          "p95_ms": 0.3033
+        }
+      },
+      "known_weak_classes": [
+        "D",
+        "N",
+        "T",
+        "Z",
+        "M",
+        "C",
+        "U",
+        "X",
+        "F",
+        "V"
+      ],
+      "known_weak_classes_details": [
+        {
+          "class": "D",
+          "internal_recall_pct": 98.1,
+          "internal_mediapipe_retention_pct": 87.53,
+          "external_recall_pct": 0.0,
+          "reasons": [
+            "low_external_recall (0.0%)"
+          ]
+        },
+        {
+          "class": "N",
+          "internal_recall_pct": 98.6,
+          "internal_mediapipe_retention_pct": 48.27,
+          "external_recall_pct": 0.0,
+          "reasons": [
+            "low_external_recall (0.0%)",
+            "low_mediapipe_retention (48.3%)"
+          ]
+        },
+        {
+          "class": "T",
+          "internal_recall_pct": 97.2,
+          "internal_mediapipe_retention_pct": 83.77,
+          "external_recall_pct": 0.0,
+          "reasons": [
+            "low_external_recall (0.0%)"
+          ]
+        },
+        {
+          "class": "Z",
+          "internal_recall_pct": 99.2,
+          "internal_mediapipe_retention_pct": 86.17,
+          "external_recall_pct": 0.0,
+          "reasons": [
+            "low_external_recall (0.0%)",
+            "dynamic_motion_letter_represented_statically"
+          ]
+        },
+        {
+          "class": "M",
+          "internal_recall_pct": 84.9,
+          "internal_mediapipe_retention_pct": 62.43,
+          "external_recall_pct": 3.2,
+          "reasons": [
+            "low_external_recall (3.2%)",
+            "low_internal_recall (84.9%)",
+            "low_mediapipe_retention (62.4%)"
+          ]
+        },
+        {
+          "class": "C",
+          "internal_recall_pct": 99.0,
+          "internal_mediapipe_retention_pct": 77.97,
+          "external_recall_pct": 41.0,
+          "reasons": [
+            "low_external_recall (41.0%)"
+          ]
+        },
+        {
+          "class": "U",
+          "internal_recall_pct": 97.8,
+          "internal_mediapipe_retention_pct": 88.47,
+          "external_recall_pct": 58.6,
+          "reasons": [
+            "low_external_recall (58.6%)"
+          ]
+        },
+        {
+          "class": "X",
+          "internal_recall_pct": 100.0,
+          "internal_mediapipe_retention_pct": 82.17,
+          "external_recall_pct": 60.3,
+          "reasons": [
+            "low_external_recall (60.3%)"
+          ]
+        },
+        {
+          "class": "F",
+          "internal_recall_pct": 96.4,
+          "internal_mediapipe_retention_pct": 98.43,
+          "external_recall_pct": 71.4,
+          "reasons": [
+            "low_external_recall (71.4%)"
+          ]
+        },
+        {
+          "class": "V",
+          "internal_recall_pct": 98.0,
+          "internal_mediapipe_retention_pct": 91.2,
+          "external_recall_pct": 84.3,
+          "reasons": [
+            "low_external_recall (84.3%)"
+          ]
+        }
+      ],
+      "limitations": "1. Single-signer training domain: Training images (asl_alphabet_train) effectively come from one signer/session, so subtle finger bends do not generalize uniformly across new people. External multi-hand benchmark (asl_dataset a-z) accuracy is 71.32% (vs 97.82% internal), failing primarily on D, N, T, Z, M, C, U, X, F, V. 2. Over-confident scores on new signers: Temperature (T=0.7691) and threshold (tau=0.72) were fitted on VAL sharing capture sessions with TRAIN; probabilities are over-confident on unseen signers (external ECE = 0.18855, approx. 0.19, vs internal ECE = 0.00502). 3. Static snapshot of motion signs: ASL Z (and J) involve stroke motion; this static T=1 model inspects single-frame snapshots only. 4. MediaPipe 0-hand drop bottleneck: Tight/dark closed fists (M 62.4%, N 48.3% retention) lower internal end-to-end accuracy to 80.73% and external end-to-end accuracy to 68.10%. 5. Alphabet scope: 26 letters A-Z only (digits 0-9 and control classes nothing/del/space excluded).",
+      "datasets": [
+        {
+          "role": "train_val_internal_test",
+          "name": "ASL Alphabet",
+          "author": "grassknoted",
+          "url": "https://www.kaggle.com/datasets/grassknoted/asl-alphabet",
+          "license": "GPL-2.0",
+          "citation": "grassknoted. (2018). ASL Alphabet [Dataset]. Kaggle. https://www.kaggle.com/datasets/grassknoted/asl-alphabet",
+          "scope": "26 uppercase letters A-Z from asl_alphabet_train (64,510 MediaPipe-detected images retained out of 78,000; control folders nothing/del/space and asl_alphabet_test excluded)"
+        },
+        {
+          "role": "external_test_only",
+          "name": "American Sign Language (0-9, A-Z)",
+          "author": "Prathum Arikeri (Massey University ASL derivative)",
+          "url": "https://www.kaggle.com/datasets/prathumarikeri/american-sign-language-09az",
+          "license": "CC BY 4.0",
+          "citation": "Arikeri, P. (2022). American Sign Language (0-9, A-Z) [Dataset]. Kaggle. https://www.kaggle.com/datasets/prathumarikeri/american-sign-language-09az",
+          "scope": "Deduplicated letters a-z normalized to A-Z from asl_dataset (1,733 detected images out of 1,815), used strictly as held-out external benchmark; never trained or tuned on; digits 0-9 excluded"
+        }
+      ],
+      "onnx_parity": {
+        "samples_checked": 200,
+        "input_name": "x",
+        "output_name": "logits",
+        "onnx_input_shape": [
+          "batch",
+          1,
+          128
+        ],
+        "argmax_mismatches": 0,
+        "top1_agreement_pct": 100.0,
+        "max_abs_diff": 1.9073486328125e-06,
+        "batch1_max_abs_diff": 4.76837158203125e-07,
+        "atol": 0.0001,
+        "passed": true
+      }
+    }
+  }
+}

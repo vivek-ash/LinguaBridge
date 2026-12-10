@@ -2,9 +2,11 @@
 
 ## Model Summary
 - **Architecture**: `StaticSignMLP` (`136,346` trainable parameters, LayerNorm + GELU + Dropout)
+- **ONNX Artifact**: `asl.onnx` (`550,108` bytes = **`0.525 MB`** < 10 MB)
 - **ONNX Spec**: opset `17`, fixed `T=1`, dynamic `batch`, input `x: [batch, 1, 128]`, output `logits: [batch, 26]`
 - **Feature Spec**: `docs/sign-translator/FEATURES.md` (v1.0), `pose=False` (hands-only `128`-dim wrist-centered / palm-scaled landmarks), `stride=1` (`live_window_stride=4`)
 - **Labels (`26`)**: `A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z`
+- **PyTorch vs ONNX Parity (`200` `val` samples)**: argmax mismatches = `0` (`100.0%`), max abs diff = `1.91e-06` (`< 1e-4`), `batch=1` max abs diff = `4.77e-07`
 
 ## Calibration & Confidence Warning
 - **Temperature (fitted strictly on VAL)**: `0.7691` (reduced VAL NLL `0.09838 -> 0.07982`, VAL ECE `0.02875 -> 0.00424`)
@@ -19,16 +21,18 @@
 
 - **CPU Latency (`batch=1`, PyTorch M4)**: mean `0.2311 ms`, p50 `0.2228 ms`, p95 `0.3033 ms`.
 
-## Known Weak Classes (`asl_external` & Internal Retention)
-- **`known_weak_classes`**: `D, N, T, Z, M, C, U, X`
-  - **`D`**: external recall `0.0%` (confused `70 -> X`), internal recall `98.1%`
-  - **`N`**: external recall `0.0%` (confused `50 -> S`), internal recall `98.6%`, internal MediaPipe retention `48.3%`
-  - **`T`**: external recall `0.0%` (confused `59 -> S`), internal recall `97.2%`
+## Known Weak Classes (`asl_external` < 85% Recall & Internal Retention < 70%)
+- **`known_weak_classes`**: `D, N, T, Z, M, C, U, X, F, V`
+  - **`D`**: external recall `0.0%` (confused `70 -> X`), internal recall `98.1%` (MP retention `87.53%`)
+  - **`N`**: external recall `0.0%` (confused `50 -> S`), internal recall `98.6%`, internal MediaPipe retention `48.27%`
+  - **`T`**: external recall `0.0%` (confused `59 -> S`), internal recall `97.2%` (MP retention `83.77%`)
   - **`Z`**: external recall `0.0%` (confused `30 -> X, 16 -> G`), internal recall `99.2%` *(dynamic motion letter represented statically)*
-  - **`M`**: external recall `3.2%` (confused `39 -> E, 15 -> S`), internal recall `84.9%`, internal MediaPipe retention `62.4%`
-  - **`C`**: external recall `41.0%` (confused `23 -> O`), internal recall `99.0%`
-  - **`U`**: external recall `58.6%` (confused `29 -> R`), internal recall `97.8%`
-  - **`X`**: external recall `60.3%`, internal recall `100.0%`
+  - **`M`**: external recall `3.2%` (confused `39 -> E, 15 -> S`), internal recall `84.9%`, internal MediaPipe retention `62.43%`
+  - **`C`**: external recall `41.0%` (confused `23 -> O`), internal recall `99.0%` (MP retention `77.97%`)
+  - **`U`**: external recall `58.6%` (confused `29 -> R`), internal recall `97.8%` (MP retention `88.47%`)
+  - **`X`**: external recall `60.3%`, internal recall `100.0%` (MP retention `82.17%`)
+  - **`F`**: external recall `71.4%`, internal recall `96.4%` (MP retention `98.43%`)
+  - **`V`**: external recall `84.3%`, internal recall `98.0%` (MP retention `91.2%`)
 
 ## Limitations & Intended Use
 1. **Single-signer training data**: `asl_alphabet_train` effectively reflects one signer/capture session, so subtle finger angles/bends do not generalize uniformly to new signers (`external_test` top-1 drops from `97.82%` to `71.32%` with failures on `D, N, T, Z, M, C, U, X`).
